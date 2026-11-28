@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kindergarten School Decision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Crew Chief style v1 — the same tokens, type and chrome as the 2026 NOAPS Stats dashboard.
+   IDEA: a race-week ops board for a family decision: summary, KPI tiles, ranked cards, tables.
+   PICTURE: the live ranking card — one bar per school, a dot for each parent, combined score.
+   COLOUR and TYPE: cool gray ground, white panels, accent blue (Seth) and accent-2 amber (partner); Barlow Condensed throughout.
+   LAYOUT: sticky top bar with brand, section items and theme switch; 1400px main column of cards. */
+html,body{margin:0}
+.cc{
+  --cc-bg:#eef1f5; --cc-panel:#ffffff; --cc-ink:#10151c; --cc-ink-2:#4a5872; --cc-muted:#63707f;
+  --cc-line:#c4cedb; --cc-line-soft:#dde3ec; --cc-hover:#f5f7fa; --cc-sel-bg:#10151c; --cc-sel-fg:#ffffff;
+  --cc-accent:#1a5f9e; --cc-accent-soft:#dde9f5; --cc-accent-2:#a85a05;
+  --cc-good:#097a58; --cc-good-bg:#e2f0ea; --cc-warn:#8a6207; --cc-warn-bg:#f6eeda; --cc-bad:#c0392b; --cc-bad-bg:#f7e0dd; --cc-ring:#000000;
+  --cc-f:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --cc-r-card:10px; --cc-r-ctl:7px; --cc-top-h:56px;
+  --p1:var(--cc-accent); --p2:var(--cc-accent-2); --comb:var(--cc-ink); --me:var(--p1);
+  background:var(--cc-bg); color:var(--cc-ink); font:400 16px/1.35 var(--cc-f); min-height:100vh; color-scheme:light}
+.cc.t-dark{--cc-bg:#0a0d12; --cc-panel:#11151c; --cc-ink:#eef1f6; --cc-ink-2:#b8c2d0; --cc-muted:#95a2b4;
+  --cc-line:#2d3744; --cc-line-soft:#222a35; --cc-hover:#161b24; --cc-sel-bg:#eef1f6; --cc-sel-fg:#0a0d12;
+  --cc-accent:#529fe0; --cc-accent-soft:#16354f; --cc-accent-2:#ee8b3a;
+  --cc-good:#4fc88a; --cc-good-bg:#14301f; --cc-warn:#e6b84f; --cc-warn-bg:#33290f; --cc-bad:#e25555; --cc-bad-bg:#3a1c1a; --cc-ring:#ffffff; color-scheme:dark}
+@media (prefers-color-scheme: dark){.cc.t-auto{--cc-bg:#0a0d12; --cc-panel:#11151c; --cc-ink:#eef1f6; --cc-ink-2:#b8c2d0; --cc-muted:#95a2b4;
+  --cc-line:#2d3744; --cc-line-soft:#222a35; --cc-hover:#161b24; --cc-sel-bg:#eef1f6; --cc-sel-fg:#0a0d12;
+  --cc-accent:#529fe0; --cc-accent-soft:#16354f; --cc-accent-2:#ee8b3a;
+  --cc-good:#4fc88a; --cc-good-bg:#14301f; --cc-warn:#e6b84f; --cc-warn-bg:#33290f; --cc-bad:#e25555; --cc-bad-bg:#3a1c1a; --cc-ring:#ffffff; color-scheme:dark}}
+.cc *{box-sizing:border-box;min-width:0}.cc [hidden]{display:none!important}
+.cc button,.cc input,.cc textarea{font-family:var(--cc-f)}
+/* Top bar */
+.cc-top{position:sticky;top:0;z-index:20;min-height:var(--cc-top-h);display:flex;align-items:center;gap:20px;padding:0 18px;background:var(--cc-panel);border-bottom:1px solid var(--cc-line)}
+.cc-brand{margin:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;font:700 22px/1 var(--cc-f);letter-spacing:.02em;text-transform:uppercase}
+.cc-brand small{font:500 13px/1.35 var(--cc-f);letter-spacing:0;text-transform:none;color:var(--cc-muted);overflow:hidden;text-overflow:ellipsis}
+.cc-nav{list-style:none;margin:0;padding:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.cc-nav::-webkit-scrollbar{display:none}.cc-nav>li{flex:0 0 auto}
+.cc-item{display:flex;align-items:center;min-height:40px;border-radius:6px;color:var(--cc-ink);padding:0 12px;text-decoration:none;font:600 16px/1 var(--cc-f);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.cc-item:hover{background:var(--cc-hover)}.cc-item[aria-pressed="true"]{background:var(--cc-sel-bg);color:var(--cc-sel-fg)}
+.cc-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
+.cc-lbl{font:600 12px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2)}
+.cc-seg{display:inline-flex;border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);overflow:hidden;flex:none}
+.cc-seg button{appearance:none;border:0;border-radius:0;margin:0;background:var(--cc-panel);color:var(--cc-ink);font:500 14px var(--cc-f);padding:0 12px;min-height:34px;cursor:pointer;white-space:nowrap}
+.cc-seg button+button{border-left:1px solid var(--cc-line)}
+.cc-seg button:hover:not([aria-pressed="true"]){background:var(--cc-hover)}
+.cc-seg button[aria-pressed="true"]{background:var(--cc-sel-bg);color:var(--cc-sel-fg);font-weight:600}
+#who button[aria-pressed="true"].p1{background:var(--p1);color:#fff}#who button[aria-pressed="true"].p2{background:var(--p2);color:#fff}
+.cc a:focus-visible,.cc button:focus-visible,.cc input:focus-visible,.cc textarea:focus-visible{outline:2px solid var(--cc-accent);outline-offset:1px}
+/* Main */
+.cc-main{padding:16px 18px 28px;display:flex;flex-direction:column;gap:14px;max-width:1400px;margin:0 auto}
+.cc-page{display:flex;flex-direction:column;gap:14px}
+.cc-card{background:var(--cc-panel);border:1px solid var(--cc-line);border-radius:var(--cc-r-card);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.cc-card h2{margin:0;font:700 15px/1.2 var(--cc-f);letter-spacing:.06em;text-transform:uppercase}
+.cc-card h3{margin:0;font:700 14px/1.2 var(--cc-f);letter-spacing:.05em;text-transform:uppercase}
+.cap{margin:0;font-size:14px;color:var(--cc-muted)}
+.cc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.cc-head>div:first-child{display:flex;flex-direction:column;gap:3px;flex:1 1 16rem}
+.cc-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:14px;align-items:start}
+.cc-sum{border-left:4px solid var(--cc-accent)}
+.cc-sum ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:5px;font-size:16px}
+.cc-sum li::marker{color:var(--cc-accent)}
+.cc-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:10px}
+.cc-kpi{background:var(--cc-panel);border:1px solid var(--cc-line);border-radius:var(--cc-r-card);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cc-kpi .lbl{font:600 12px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2)}
+.cc-kpi .val{font:700 30px/1.05 var(--cc-f);font-variant-numeric:tabular-nums}
+.cc-kpi .val small{font-size:16px;font-weight:600;color:var(--cc-ink-2)}
+.cc-kpi .sub{font-size:14px;color:var(--cc-muted)}
+.cc-kpi.k1{border-top:3px solid var(--p1)}.cc-kpi.k2{border-top:3px solid var(--p2)}.cc-kpi.k0{border-top:3px solid var(--cc-ink)}.cc-kpi.kw{border-top:3px solid var(--cc-warn)}
+.cc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font:600 12px var(--cc-f);letter-spacing:.04em;text-transform:uppercase;color:var(--cc-ink-2)}
+.cc-legend span{display:inline-flex;align-items:center;gap:6px}
+.cc-legend span::before{content:"";width:10px;height:10px;border-radius:50%;border:1.5px solid var(--cc-ring);background:var(--c)}
+.cc-legend span.bar::before{border-radius:2px;border:0}
+/* Ranking rows */
+.rk{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--cc-line-soft)}
+.rk:last-child{border:0}.rk.out{opacity:.45}
+.rn{font:700 16px/1.15 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}.rn small{display:block;font:500 13px var(--cc-f);text-transform:none;letter-spacing:0;color:var(--cc-muted)}
+.rb{position:relative;height:12px;background:var(--cc-line-soft);border-radius:3px}
+.rb i{position:absolute;inset:0 auto 0 0;background:var(--comb);border-radius:3px;transition:width .4s ease}
+.rb b{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:1.5px solid var(--cc-ring)}
+.rb .d1{background:var(--p1)}.rb .d2{background:var(--p2)}
+.rv{font:700 24px/1 var(--cc-f);text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.rk{grid-template-columns:minmax(0,1fr) 3em}.rb{grid-column:1/-1;grid-row:2}}
+/* Deadlines */
+.dl{list-style:none;margin:0;padding:0}.dl li{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--cc-line-soft)}
+.dl li:last-child{border:0}.days{font:700 26px/1 var(--cc-f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.days small{display:block;font:600 11px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2)}
+.dl strong{font-weight:600}.dl .past{opacity:.5}
+.tag{display:inline-block;font:600 11px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:var(--cc-warn-bg);color:var(--cc-warn);margin-left:4px}
+.tag.ok{background:var(--cc-good-bg);color:var(--cc-good)}
+/* Tables */
+.cc-tbox{overflow:auto;border:1px solid var(--cc-line-soft);border-radius:var(--cc-r-ctl)}
+.cc table{width:100%;border-collapse:collapse;font-size:15px}
+.cc th{position:sticky;top:0;background:var(--cc-panel);text-align:left;font:600 12px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2);padding:8px;border-bottom:1px solid var(--cc-line);white-space:nowrap}
+.cc td{padding:7px 8px;border-bottom:1px solid var(--cc-line-soft);vertical-align:top}
+.cc tbody tr:hover td{background:var(--cc-hover)}
+.cc td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc td strong{font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+/* Score */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--cc-line);background:var(--cc-panel);color:var(--cc-ink);border-radius:var(--cc-r-ctl);padding:0 12px;min-height:40px;font:600 14px var(--cc-f);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.chip:hover{background:var(--cc-hover)}.chip[aria-pressed=true]{background:var(--cc-sel-bg);color:var(--cc-sel-fg);border-color:var(--cc-sel-bg)}
+.chip .ok{margin-left:6px;font-weight:500;opacity:.7}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:8px 0;border-bottom:1px solid var(--cc-line-soft)}
+.crit:last-child{border:0}
+.crit .lbl{font:700 16px/1.2 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}.crit .lbl small{display:block;font:400 14px var(--cc-f);text-transform:none;letter-spacing:0;color:var(--cc-muted)}
+.pick{display:inline-flex;border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);overflow:hidden}
+.pick button{width:44px;height:40px;border:0;background:var(--cc-panel);color:var(--cc-ink);font:600 16px var(--cc-f);cursor:pointer}
+.pick button+button{border-left:1px solid var(--cc-line)}.pick button:hover{background:var(--cc-hover)}
+.pick button[aria-pressed=true]{background:var(--me);color:#fff}
+@media(max-width:560px){.crit{grid-template-columns:minmax(0,1fr)}.pick{display:flex}.pick button{width:auto;flex:1}}
+.w{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 8em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cc-line-soft)}
+.w:last-child{border:0}.w label{font:700 16px var(--cc-f);text-transform:uppercase;letter-spacing:.02em}
+.w input{width:100%;accent-color:var(--me);height:32px}.w output{font:600 13px var(--cc-f);letter-spacing:.05em;text-transform:uppercase;color:var(--cc-ink-2);text-align:right}
+@media(max-width:560px){.w{grid-template-columns:minmax(0,1fr) 8em}.w input{grid-column:1/-1;grid-row:2}}
+/* Track */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--cc-panel);border:1px solid var(--cc-line);border-top:3px solid var(--cc-accent);border-radius:var(--cc-r-card);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font:700 17px/1.1 var(--cc-f);text-transform:uppercase;letter-spacing:.03em}
+.checks{display:flex;flex-wrap:wrap;gap:2px 14px}
+.checks label{display:flex;align-items:center;gap:6px;min-height:34px;font-size:15px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--cc-ink)}
+.cc textarea,.cc input[type=text]{width:100%;font-size:16px;color:var(--cc-ink);background:var(--cc-panel);border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);padding:8px 10px}
+.cc textarea{min-height:80px;resize:vertical}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.btn{min-height:40px;border-radius:var(--cc-r-ctl);border:1px solid var(--cc-sel-bg);background:var(--cc-sel-bg);color:var(--cc-sel-fg);font:600 14px var(--cc-f);text-transform:uppercase;letter-spacing:.04em;padding:0 16px;cursor:pointer}
+.btn.ghost{background:var(--cc-panel);color:var(--cc-ink-2);border-color:var(--cc-line)}
+.dis{list-style:none;padding:0;margin:0}.dis li{padding:6px 0;border-bottom:1px solid var(--cc-line-soft);font-size:16px}.dis li:last-child{border:0}
+.names{display:flex;flex-wrap:wrap;gap:8px}.names input{max-width:14em}
+.sync{font-size:13px;color:var(--cc-muted)}
+.msort{display:none}@media(max-width:600px){.msort{display:flex;align-items:center;gap:8px;margin:0 0 8px}.msort select{flex:1;min-height:40px;font-size:16px;border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);background:var(--cc-panel);color:var(--cc-ink);padding:0 8px}}
+@media(max-width:600px){.stack td.num{white-space:normal}#pmain .cc-seg{display:flex;flex-wrap:wrap;width:100%}#pmain .cc-seg button{flex:1 1 auto;min-height:40px}.kv{grid-template-columns:1fr!important;gap:2px 0!important}.kv dd{margin:0 0 8px}.pipe{grid-template-columns:1fr;overflow-x:visible}.col{min-height:0}.pc .mv button{width:44px;height:40px;font-size:18px}.cc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-right{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;margin-left:0;gap:8px}.cc-right .sync{flex:1 1 100%}}
+@media(max-width:1000px){
+  .cc-top{position:static;flex-wrap:wrap;gap:8px 12px;padding:12px 16px}
+  .cc-brand{flex-direction:column;align-items:flex-start;gap:4px;white-space:normal}
+  .cc-tabs{order:3;width:100%}.cc-right{margin-left:auto}
+  .cc-item{font-size:15px;padding:0 9px}.cc-main{padding:12px}.cc-card{padding:12px}.cc-kpi .val{font-size:26px}}
+.cc{--t-pub:var(--cc-good);--t-cho:var(--cc-warn);--t-pri:#6b3fb0}.cc.t-dark{--t-pri:#b07be8}
+@media (prefers-color-scheme: dark){.cc.t-auto{--t-pri:#b07be8}}
+.fig .road{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .r0{stroke:var(--cc-ink-2);stroke-width:3.2;opacity:.55}.fig .r1,.fig .r2{stroke:var(--cc-line);stroke-width:2}.fig .r3{stroke:var(--cc-line);stroke-width:1.2}
+.fig .rlbl{font:600 11px var(--cc-f);letter-spacing:.04em;fill:var(--cc-ink-2);paint-order:stroke;stroke:var(--cc-hover);stroke-width:3px}
+.fig .lmk text{font:600 12px var(--cc-f);fill:var(--cc-muted);paint-order:stroke;stroke:var(--cc-hover);stroke-width:3px}.fig .lmk path{fill:var(--cc-muted)}
+.mapctl{position:absolute;z-index:4;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mapctl.lay{top:8px;left:8px}.mapctl.lay button{min-height:26px;padding:0 8px;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+.mapctl.zm{bottom:8px;right:8px;display:flex;flex-direction:column;border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);overflow:hidden;background:var(--cc-panel)}
+.mapctl.zm button{width:28px;height:28px;border:0;background:var(--cc-panel);color:var(--cc-ink);font:700 15px/1 var(--cc-f);cursor:pointer}
+.mapctl.zm button+button{border-top:1px solid var(--cc-line)}.mapctl.zm button:hover{background:var(--cc-hover)}
+.fig{cursor:grab;touch-action:none}.fig.drag{cursor:grabbing}
+#gate{display:grid;place-items:center;padding:20px}#gate[hidden]{display:none}.gbox{width:min(100%,360px);background:var(--cc-panel);border:1px solid var(--cc-line);border-top:3px solid var(--cc-accent);border-radius:var(--cc-r-card);padding:20px;display:flex;flex-direction:column;gap:14px}
+#gatef{display:flex;flex-direction:column;gap:8px}
+.gsb{display:inline-grid;place-items:center;min-width:34px;height:26px;border-radius:5px;color:#fff;font:700 15px var(--cc-f);padding:0 6px}
+.fig{position:relative;min-height:460px;border:1px solid var(--cc-line-soft);border-radius:var(--cc-r-ctl);background:var(--cc-hover);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.fig{min-height:360px}}
+.fig .ring{fill:var(--cc-accent);fill-opacity:.035;stroke:var(--cc-accent);stroke-width:1.8;stroke-dasharray:7 5;stroke-opacity:.85}.fig .rlab{fill:var(--cc-accent);font:700 12px var(--cc-f);letter-spacing:.06em;paint-order:stroke;stroke:var(--cc-hover);stroke-width:3.5px}
+.fig .pin{cursor:pointer}.fig .pin circle{stroke:var(--cc-ring);stroke-width:1.5}.fig .pin text{fill:#fff;font:700 12px var(--cc-f);pointer-events:none}
+.fig .pin.on circle{stroke-width:3}.fig .pin.out{opacity:.4}
+.fig .ray{stroke:var(--cc-ink-2);stroke-width:1.5;stroke-dasharray:3 3}
+.tipx{position:absolute;pointer-events:none;background:var(--cc-panel);border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);box-shadow:0 4px 14px rgba(0,0,0,.15);padding:6px 9px;font-size:14px;max-width:16rem;z-index:5}
+.tipx b{display:block;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.num-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px var(--cc-f);border:1.5px solid var(--cc-ring);margin-right:6px;vertical-align:-5px}
+#dtable th[data-k]{cursor:pointer}#dtable th[aria-sort=ascending]::after{content:' ▲';font-size:9px;color:var(--cc-accent)}#dtable th[aria-sort=descending]::after{content:' ▼';font-size:9px;color:var(--cc-accent)}
+#dtable tr.on td{background:var(--cc-accent-soft)}
+.cc input.drv{width:5.5em;padding:5px 8px;text-align:right}
+.cc a.dir{color:var(--cc-accent);font-weight:600;white-space:nowrap}
+.prof{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:14px;align-items:start}
+.plist{position:sticky;top:calc(var(--cc-top-h) + 12px);padding:8px;gap:2px;max-height:calc(100vh - 90px);overflow:auto}
+.plist h3{margin:8px 8px 2px;font:600 11px var(--cc-f);letter-spacing:.08em;color:var(--cc-ink-2)}
+.pitem{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-radius:6px;background:none;color:var(--cc-ink);padding:7px 8px;cursor:pointer;font:600 15px/1.15 var(--cc-f)}
+.pitem:hover{background:var(--cc-hover)}.pitem[aria-pressed=true]{background:var(--cc-sel-bg);color:var(--cc-sel-fg)}
+.pitem i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--cc-ring)}.pitem small{font:500 12px var(--cc-f);opacity:.75;white-space:nowrap}
+.pitem.out{opacity:.5}
+.pmain{display:flex;flex-direction:column;gap:14px}
+.phead{border-top:4px solid var(--tc)}.phead h1{margin:0;font:700 clamp(24px,3vw,32px)/1.05 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}
+.pmeta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;color:var(--cc-ink-2)}
+.pact{display:flex;flex-wrap:wrap;gap:8px}.pact a,.pact button{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border:1px solid var(--cc-line);border-radius:var(--cc-r-ctl);background:var(--cc-panel);color:var(--cc-ink);font:600 14px var(--cc-f);text-decoration:none;text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.pact a:hover,.pact button:hover{background:var(--cc-hover)}
+.stg{display:inline-block;font:700 11px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--cc-accent-soft);color:var(--cc-accent)}
+.stg.tour{background:var(--cc-warn-bg);color:var(--cc-warn)}.stg.applied{background:#ece3f7;color:#6b3fb0}.stg.accepted{background:var(--cc-good-bg);color:var(--cc-good)}.stg.out{background:var(--cc-bad-bg);color:var(--cc-bad)}
+.cc.t-dark .stg.applied{background:#2a1d40;color:#b07be8}
+.rgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}@media(max-width:860px){.rgrid{grid-template-columns:1fr}}
+.rw{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;padding:6px 0}.rw input{width:100%;accent-color:var(--cc-accent)}.rw b{font:700 16px var(--cc-f);text-align:right}
+.rbtns{margin:6px 0 10px}
+.rlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.rlist li{display:grid;grid-template-columns:2em minmax(0,1fr) 3.4em;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--cc-line-soft);cursor:pointer}.rlist li:first-child{border-top:0}.rlist li:hover{background:var(--cc-accent-soft)}
+.rlist .rk{font:700 18px var(--cc-f);color:var(--cc-muted);text-align:center}.rlist .sc{font:700 26px var(--cc-f);text-align:right}.rlist .nm{font-weight:700}.rlist .bar{display:flex;height:8px;border-radius:3px;overflow:hidden;background:var(--cc-line-soft);margin:6px 0 4px}.rlist .bar i{height:100%}
+.rlist .chips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--cc-muted)}.rlist .chips span i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}.rlist .warn{color:var(--cc-warn)}
+.mbar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:4px 0}
+.mbar .t{position:relative;height:12px;background:var(--cc-line-soft);border-radius:3px}.mbar .t i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--cc-accent)}
+.mbar .t b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--cc-ink)}.mbar span{font:700 15px var(--cc-f);text-align:right}
+.subr{display:flex;gap:16px;flex-wrap:wrap}.subr div{display:flex;flex-direction:column;gap:2px}
+.mini{position:relative;height:280px;border:1px solid var(--cc-line-soft);border-radius:var(--cc-r-ctl);background:var(--cc-hover);overflow:hidden}.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini .road{fill:none;stroke-linecap:round;stroke-linejoin:round}.mini .r0{stroke:var(--cc-ink-2);stroke-width:3;opacity:.5}.mini .r1,.mini .r2{stroke:var(--cc-line);stroke-width:1.8}.mini .r3{stroke:var(--cc-line);stroke-width:1.1}
+.mini .rlbl{font:600 11px var(--cc-f);fill:var(--cc-ink-2);paint-order:stroke;stroke:var(--cc-hover);stroke-width:3px}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}.kv dt{font:600 12px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2);padding-top:2px}.kv dd{margin:0}
+.stagebar button{font-size:13px;padding:0 10px}
+@media(max-width:860px){.prof{grid-template-columns:minmax(0,1fr)}.plist{position:static;max-height:none;flex-direction:row;overflow-x:auto;padding:6px}.plist h3{display:none}.pitem{width:auto;flex:none;grid-template-columns:10px auto}.pitem small{display:none}}
+/* board */
+#btable th[data-k]{cursor:pointer}#btable th[aria-sort=ascending]::after{content:' ▲';font-size:9px;color:var(--cc-accent)}#btable th[aria-sort=descending]::after{content:' ▼';font-size:9px;color:var(--cc-accent)}
+#btable tbody tr{cursor:pointer}#btable td{white-space:nowrap}#btable td:first-child{white-space:normal;min-width:12em}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(13rem,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--cc-panel);border:1px solid var(--cc-line);border-radius:var(--cc-r-card);padding:10px;display:flex;flex-direction:column;gap:8px;min-height:220px}
+.col.over{outline:2px dashed var(--cc-accent);outline-offset:-4px}
+.col h2{margin:0;font:700 14px var(--cc-f);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.pc{border:1px solid var(--cc-line-soft);border-left:4px solid var(--tc);border-radius:8px;padding:8px 10px;background:var(--cc-panel);display:flex;flex-direction:column;gap:4px;cursor:grab}
+.pc:hover{background:var(--cc-hover)}.pc b{font:700 15px/1.1 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}.pc .cap{font-size:13px}
+.pc .mv{display:flex;gap:4px;justify-content:flex-end}.pc .mv button{width:30px;height:26px;border:1px solid var(--cc-line);border-radius:5px;background:var(--cc-panel);color:var(--cc-ink);cursor:pointer;font:700 14px var(--cc-f)}
+.pc .mv button:disabled{opacity:.3;cursor:default}
+.ctl-sch{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ctl-sch input{width:7em}
+.cb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--cc-line-soft)}.cb:last-child{border:0}
+.cb .nm{font:700 15px/1.15 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}.cb .nm small{display:block;font:500 12px var(--cc-f);text-transform:none;letter-spacing:0;color:var(--cc-muted)}
+.cb .t{position:relative;height:16px;display:flex;background:var(--cc-line-soft);border-radius:3px}
+.cb .t i{height:100%}.cb .t i:first-child{border-radius:3px 0 0 3px}.cb .t .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--cc-ink)}
+.cb .v{font:700 20px/1 var(--cc-f);text-align:right;font-variant-numeric:tabular-nums}.cb .v small{display:block;font:600 12px var(--cc-f);margin-top:3px}
+.up{color:var(--cc-bad)}.dn{color:var(--cc-good)}
+@media(max-width:560px){.cb{grid-template-columns:minmax(0,1fr) 6.5em}.cb .t{grid-column:1/-1;grid-row:2}}
+#costtable input,#costtable select{width:6.5em;font:16px var(--cc-f);padding:4px 6px;border:1px solid var(--cc-line);border-radius:5px;background:var(--cc-panel);color:var(--cc-ink);text-align:right}
+#costtable select{width:auto}
+.pkctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.pkctl input[type=range]{flex:1 1 220px;accent-color:var(--cc-warn);height:32px}
+.cc input#pkrate{width:5.5em;flex:0 0 5.5em}
+#pmain .cc-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))}
+.pkt{font:700 26px/1 var(--cc-f);min-width:4.2em;font-variant-numeric:tabular-nums}.pkrate{width:5em}
+.pkout{text-align:right}.pkout b{display:block;font:700 30px/1 var(--cc-f);color:var(--cc-warn)}.pkout span{font-size:14px;color:var(--cc-muted)}
+.dayrow{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;align-items:center;padding:6px 0}
+.dayrow .nm{font:700 14px/1.15 var(--cc-f);text-transform:uppercase;letter-spacing:.02em}.dayrow .nm small{display:block;font:500 12px var(--cc-f);text-transform:none;letter-spacing:0;color:var(--cc-muted)}
+.dtrk{position:relative;height:26px;background:var(--cc-line-soft);border-radius:4px}
+.dtrk i{position:absolute;top:0;bottom:0;border-radius:3px;display:flex;align-items:center;justify-content:center;font:700 11px var(--cc-f);color:#fff;overflow:hidden;white-space:nowrap}
+.dtrk .sch{background:var(--cc-accent)}.dtrk .ask{background:repeating-linear-gradient(45deg,var(--cc-warn) 0 6px,var(--cc-warn-bg) 6px 12px);color:var(--cc-ink)!important}.dtrk .care{background:var(--cc-warn)}.dtrk .inc{background:var(--cc-good)}
+.dtrk .pin{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--cc-ink);border-radius:2px}
+.dticks{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px}.dticks div{position:relative;height:16px}.dticks div span{position:absolute;transform:translateX(-50%);font:600 11px var(--cc-f);color:var(--cc-muted)}
+@media(max-width:560px){.dayrow,.dticks{grid-template-columns:minmax(0,1fr)}.dticks>span{display:none}}
+@media(prefers-reduced-motion:reduce){.rb i{transition:none}}
+@media(max-width:600px){.cc table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--cc-line-soft)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:8.5em;text-align:start}.stack td.num{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font:600 11px var(--cc-f);letter-spacing:.07em;text-transform:uppercase;color:var(--cc-ink-2);padding-top:2px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="cc t-light" id="gate"><div class="gbox"><p class="cc-brand" style="white-space:normal">Kindergarten 2027<small>School decision</small></p><form id="gatef"><label class="cc-lbl" for="gpw">Password</label><input type="password" id="gpw" autocomplete="current-password" required><button class="btn">Unlock</button><p class="cap" id="gmsg" aria-live="polite"></p></form></div></div>
+<div class="cc t-light" id="ccRoot" hidden>
+<header class="cc-top">
+  <p class="cc-brand">Kindergarten 2027<small>School decision · Fall 2027 · Winston-Salem</small></p>
+  <nav aria-label="Sections" class="cc-tabs"><ul class="cc-nav" id="tabs">
+    <li><a class="cc-item" href="#schools" data-t="schools">Schools</a></li>
+    <li><a class="cc-item" href="#board" data-t="board">Board</a></li>
+    <li><a class="cc-item" href="#rating" data-t="rating">Rating</a></li>
+    <li><a class="cc-item" href="#cost" data-t="cost">Cost</a></li>
+    <li><a class="cc-item" href="#pipeline" data-t="pipeline">Pipeline</a></li>
+    <li><a class="cc-item" href="#distance" data-t="distance">Map</a></li>
+    <li><a class="cc-item" href="#timeline" data-t="timeline">Timeline</a></li>
+    <li><a class="cc-item" href="#method" data-t="method">Methodology</a></li>
+  </ul></nav>
+  <div class="cc-right">
+    <span class="sync" id="sync">Connecting…</span>
+    <div class="cc-seg" role="group" aria-label="Theme" id="ccTheme"><button type="button" data-t="auto" aria-pressed="false">Auto</button><button type="button" data-t="light" aria-pressed="true">Light</button><button type="button" data-t="dark" aria-pressed="false">Dark</button></div>
+    <div class="cc-seg"><button type="button" id="logout" aria-pressed="false" title="Lock this device">Log out</button></div>
+  </div>
+</header>
+<main class="cc-main">
+
+<section class="cc-page" id="schools">
+  <div class="prof"><nav class="cc-card plist" id="plist" aria-label="Schools"></nav><div class="pmain" id="pmain"></div></div>
+</section>
+
+<section class="cc-page" id="board" hidden>
+  <div class="cc-card"><div class="cc-head"><div><h2>Every school side by side</h2><p class="cap">Click a column to sort, a row to open the school's profile. Miles are straight line; detour is extra miles to drop off on the way to each studio.</p></div></div>
+    <div class="cc-tbox"><table id="btable"></table></div></div>
+  <div class="cc-card cc-sum"><div class="cc-head"><div><h2>NC Opportunity Scholarship</h2></div></div>
+    <ul><li>Every income level can apply. Your household income puts you in Tier 4: up to $3,574 a year ($1,787 a semester) toward tuition and required fees.</li><li>The 2027-28 priority window runs Feb 2 – Mar 2, 2027. New applications go into a random lottery, and Tier 4 applicants are funded after Tiers 1–3, so an award isn't guaranteed.</li><li>It applies to the private schools only. A conditional acceptance is enough to apply.</li></ul></div>
+  <div class="cc-card"><div class="cc-head"><div><h2>Add another school</h2><p class="cap">Added schools appear everywhere, for both of you.</p></div></div>
+    <form class="form" id="addf"><input type="text" id="an" placeholder="School name" required><input type="text" id="at" placeholder="Type (private, charter…)"><input type="text" id="ac" placeholder="K cost per year"><input type="text" id="ad" placeholder="Key dates or notes"><button class="btn">Add school</button></form></div>
+</section>
+
+<section class="cc-page" id="rating" hidden>
+  <div class="cc-grid2 rgrid">
+  <div class="cc-card"><div class="cc-head"><div><h2>Weights</h2><p class="cap">How much each factor counts. Weights are relative and shared, so you both see the same ranking. Reset returns to 35 / 25 / 15 / 25.</p></div></div>
+   <div id="rwts"></div><div class="rbtns"><button class="btn" id="rwreset" type="button">Reset to default</button></div>
+   <p class="cap"><b>Academics</b> averages GreatSchools (×10), NC Report Card score and Niche grade. <b>Growth</b> averages NC growth status and GreatSchools student progress. <b>Cost</b> uses the full monthly total on the Cost tab (tuition, fees, scholarship, after-school care at your pickup time): $0 = 100, minus 1 point per $30/mo. <b>Commute</b> uses the average drop-off detour to the two studios: minus 12 points per mile. Schools with no growth data (private schools) get the typical growth score of the rated schools, marked on their row, so missing data neither helps nor hurts. Schools with no academic rating at all aren't scored.</p></div>
+  <div class="cc-card"><div class="cc-head"><div><h2>Our rating</h2><p class="cap">0–100. Click a school to open its profile. Ruled-out schools are dimmed.</p></div></div><ol class="rlist" id="rlist"></ol></div>
+  </div>
+</section>
+
+<section class="cc-page" id="cost" hidden>
+  <div class="cc-kpis" id="costk"></div>
+  <div class="cc-card">
+    <div class="cc-head"><div><h2>Monthly payment by school</h2><p class="cap">Kindergarten 2027-28, using 2026-27 published rates (expect a small increase). Black line = what you pay Salem Montessori today. Sorted cheapest first.</p></div>
+      <div class="ctl-sch"><span class="cc-lbl">Opportunity Scholarship</span><div class="cc-seg" id="schseg"><button data-v="0">None</button><button data-v="3574">Tier 4 · $3,574/yr</button></div></div></div>
+    <div class="cc-legend"><span class="bar" style="--c:var(--cc-accent)">Tuition &amp; fees</span><span class="bar" style="--c:var(--cc-warn)">Before/after care</span><span class="bar" style="--c:var(--cc-good)">Tier 4 scholarship (private only; awarded last in the lottery, so not guaranteed)</span></div>
+    <div id="costbars"></div>
+  </div>
+  <div class="cc-card" id="pickcard">
+    <div class="cc-head"><div><h2>Pickup clock</h2><p class="cap">Slide to when you'd pick her up. Each school's dismissal time sets how much paid after-school care you'd need, and that cost is added to the school's monthly total everywhere on this tab.</p></div>
+      <div class="pkout" id="pkout"></div></div>
+    <div class="pkctl"><label class="cc-lbl" for="pk">Pickup</label><input type="range" id="pk" min="810" max="1080" step="5" aria-describedby="pktime"><output id="pktime" class="pkt"></output>
+      <span class="cc-lbl">Days / week</span><div class="cc-seg" id="pkdays"><button data-d="2">2</button><button data-d="3">3</button><button data-d="4">4</button><button data-d="5">5</button></div>
+      <label class="cc-lbl" for="pkrate">Summit $/hr</label><input type="text" inputmode="decimal" id="pkrate" class="pkrate" aria-label="Afterschool rate per hour"></div>
+    <div id="pkday"></div>
+    <p class="cap"><b>Summit:</b> $12/hr drop-in (2025-26 handbook; package pricing is behind their parent login, so ask). <b>WS/FCS schools:</b> YMCA After School Academy, $280/mo or $20/day drop-in, whichever is less. Southwest and Morgan students go to the Jerry Long YMCA; Clemmons runs on site. <b>Forsyth Country Day</b> includes care. <b>Salem Montessori, Calvary, Arts Based:</b> rates not published; amber "Rate?" means enter their after-care cost per month in the breakdown. Bell times: WS/FCS 2026-27 schedule. Assumes 36 school weeks over 10 months.</p>
+  </div>
+  <div class="cc-card">
+    <div class="cc-head"><div><h2>Breakdown</h2><p class="cap">Edit any number; changes are shared and update the chart. Monthly = (tuition + required fees − scholarship) ÷ payments, plus care per month.</p></div></div>
+    <div class="cc-tbox"><table class="stack" id="costtable"></table></div>
+  </div>
+</section>
+
+<section class="cc-page" id="pipeline" hidden>
+  <div class="cc-card"><div class="cc-head"><div><h2>Shortlist pipeline</h2><p class="cap">Drag a card to another column, or use the arrows. Shared between you. Click a card's name to open its profile.</p></div></div></div>
+  <div class="pipe" id="pipe"></div>
+</section>
+
+<section class="cc-page" id="distance" hidden>
+  <div class="cc-kpis" id="dkpis"></div>
+  <div class="cc-grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,34rem),1fr))">
+    <div class="cc-card">
+      <div class="cc-head"><div><h2>Map from home</h2><p class="cap">Schools and both Pure Barre studios (R = Reynolda Village, S = Stratford Road) plotted to scale around 5448 Hanover Park Dr, with 2, 5 and 10-mile rings. Straight-line positions; roads not shown. Tap a dot for details.</p></div></div>
+      <div class="cc-legend"><span style="--c:var(--cc-ink)">Home</span><span style="--c:var(--t-pub)">Public</span><span style="--c:var(--t-cho)">Magnet / charter</span><span style="--c:var(--t-pri)">Private</span><span class="bar" style="--c:var(--p2)" id="worklg">Her work</span></div>
+      <div class="fig" id="map"><svg aria-label="Map of schools around home"></svg>
+        <div class="mapctl lay cc-seg" id="layers" role="group" aria-label="Map layers"><button data-l="roads" aria-pressed="true">Roads</button><button data-l="rings" aria-pressed="true">Rings</button><button data-l="lmk" aria-pressed="true">Places</button><button data-l="work" aria-pressed="true">Work</button></div>
+        <div class="mapctl zm" role="group" aria-label="Zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit all">⤢</button></div><div class="tipx" id="maptip" hidden></div></div>
+      <p class="cap">Drag to pan, scroll or pinch to zoom. Road data © OpenStreetMap contributors.</p>
+      <script type="application/json" id="roadsdata">[[2,"","Marshall Street",[479,1077,17,-14,6,-11,16,-54,12,-73]],[3,"","East Clemmonsville Road",[608,477,88,4,40,26,12,15]],[3,"","East Clemmonsville Road",[745,585,5,-1]],[3,"","East Clemmonsville Road",[746,527,-3,-12]],[2,"","Silas Creek Parkway",[80,1263,12,20,-16,49,1,13,16,26,-8,34]],[2,"","Silas Creek Parkway",[418,660,124,-3,35,17,35,3]],[2,"","Silas Creek Parkway",[504,658,-85,3]],[2,"","Silas Creek Parkway",[134,1494,-33,-31,-18,-39,-1,-16,10,-33,-16,-29,-2,-13,15,-54]],[3,"","Stratford Road",[242,967,-6,11,-1,55,6,103,8,10]],[2,"","West Cemetery Street",[562,922,9,1]],[3,"","South Peace Haven Road",[-479,846,-16,-18,-39,-28,-9,-15,-4,-24,-38,-39,-3,-15,4,15,19,21]],[3,"","South Peace Haven Road",[-910,410,0,0]],[3,"","South Peace Haven Road",[-588,707,2,-65,-17,-42,-111,-82,-45,-14,-29,-26,-23,-31,-36,-20]],[3,"","South Peace Haven Road",[-927,413,-24,5]],[3,"","South Peace Haven Road",[-1107,337,25,-8,23,6,43,57,14,12,23,12,26,1]],[3,"","South Peace Haven Road",[-954,418,-2,-1]],[3,"","South Peace Haven Road",[-951,417,10,-2]],[2,"","Shattalon Drive",[-314,1231,-21,35,-103,45,-4,9,2,44,58,72,36,61,3,32]],[3,"","Country Club Road",[-64,936,8,3,25,27,64,16,26,15,63,5,107,-31]],[2,"","Robinhood Road",[-314,1231,37,4,41,-13,47,-31,124,-61,103,-12,31,3,107,25]],[2,"","Coliseum Drive",[417,1244,-54,-6,-63,-33,-47,-11,-79,-48]],[2,"","Coliseum Drive",[176,1146,77,47,47,11,61,32,27,6,28,0]],[3,"","West Clemmonsville Road",[297,393,20,-3,73,15]],[3,"","West Clemmonsville Road",[-330,371,28,-25,56,-23,246,-24,92,-37,44,0,42,9,50,27,23,1]],[3,"","West Clemmonsville Road",[424,412,14,3,24,23,23,14,45,8,22,12,33,6,23,-1]],[3,"","Harper Road",[-958,325,-48,-20,-5,-6]],[3,"","Harper Road",[-1012,297,-22,-18,-17,-41,-1,-18]],[3,"","Harper Road",[-953,417,9,-37,-13,-54]],[2,"","West 2nd Street",[450,937,10,14,103,12]],[2,"","South Main Street",[613,662,0,-77,-11,-35,7,-105,-53,-81,10,-134,5,-16,16,-18,96,-73,21,-31,1,-32]],[2,"","South Main Street",[613,662,-23,158]],[2,"","South Main Street",[572,913,-6,35]],[2,"","Cherry Street",[539,926,-18,103,-23,34,-18,15]],[2,"","Waughtown Street",[593,800,15,-1,25,-22]],[2,"","Waughtown Street",[702,730,-20,11,17,-8,23,-25,18,-10,14,-2]],[2,"","North Main Street",[566,948,-17,97]],[0,"US 52;NC 8","John Gold Memorial Expressway",[688,633,21,27,8,46,-1,16,-17,21,-5,16,4,49,14,47,-1,32,-8,24,-51,52,-8,14,-9,137,10,53,34,55,-1,24,-8,24,-58,72,-5,16,0,51]],[0,"US 52;NC 8","John Gold Memorial Expressway",[605,1410,4,-65,60,-77,9,-31,-3,-23,-32,-49,-10,-52,8,-132,11,-20,47,-47,8,-16,4,-31,-15,-59,-3,-52,4,-12,17,-21,2,-15,-8,-46,-23,-32]],[2,"","Styers Ferry Road",[-762,936,-20,-15,-16,-57,-81,-76,-13,-20]],[2,"","Styers Ferry Road",[-890,768,16,24]],[2,"NC 67","Wake Forest Road",[80,1263,47,30,-26,-13,-12,-1]],[2,"","Country Club Road",[-588,875,-26,6,-46,41,-18,9,-84,5]],[2,"","Country Club Road",[-588,875,42,-12,29,-15,66,-8,32,-20,76,-26,18,-1,31,10,21,13,22,35,51,41,28,9,34,0,30,18,44,17]],[2,"","Country Club Road",[-703,934,24,-3,17,-9]],[2,"","North Martin Luther King Jr Drive",[511,1044,68,-1,30,9,69,0,33,-23,3,-65]],[2,"","North Martin Luther King Jr Drive",[715,964,-2,63,-4,7,-30,19,-70,0,-26,-8,-73,0]],[2,"","South Martin Luther King Jr Drive",[714,964,7,-18,4,-54,12,-8,46,-5,-47,6,-8,5,-4,7,-1,44,-8,23]],[3,"","Reynolda Road",[376,1023,-41,43,-28,49,-34,7,-51,52]],[2,"","West 1st Street",[566,948,-97,-14,-19,3]],[2,"","University Parkway",[480,1078,-19,18,-22,37,-4,55,-18,56,-47,72,-17,15,-25,8,-46,36,-57,57]],[2,"","University Parkway",[224,1431,49,-51,55,-42,27,-10,13,-14,47,-69,19,-59,1,-46,5,-13,23,-36,16,-14]],[2,"","Old Salem Road",[564,911,-5,-15,7,-37,-6,32,4,19]],[2,"","Old Salem Road",[587,824,-21,35]],[3,"","Peace Haven Road",[-479,846,38,32,22,38,41,20,6,21,49,34,35,62,45,37,63,14,28,23,4,7,0,28,34,36,10,36]],[2,"NC 150","Peters Creek Parkway",[430,910,-9,-23,2,-54,-11,-66,8,-80,-15,-137,-22,-484]],[2,"NC 150","Peters Creek Parkway",[376,34,10,35,21,483,14,130,-7,84,11,69,-1,54]],[0,"US 421","",[-212,750,-31,-12,-68,-15,-141,7,-127,-2,-309,43,-66,13,-206,83,-79,22]],[0,"US 421","",[-1359,920,182,-49,181,-75,89,-24,330,-46,124,2,171,-9,26,5,21,11]],[2,"","Lewisville Clemmons Road",[-819,215,-4,77,-45,114,-5,54,-21,113,1,73,-10,60,13,62]],[2,"","Lewisville Clemmons Road",[-892,768,-12,-59,9,-62,-1,-69,23,-127,4,-48,18,-46]],[3,"","Lewisville Clemmons Road",[-1167,942,56,-57,31,-11,64,2,58,-37,58,-51,18,-6]],[3,"","Hanes Mall Boulevard",[33,727,-11,-47,-38,-49,-14,-7,-62,4]],[3,"","Hanes Mall Boulevard",[28,699,5,26]],[3,"","Hanes Mall Boulevard",[-393,713,41,-9]],[3,"","Hanes Mall Boulevard",[-29,625,12,4,7,9]],[2,"","Fayetteville Street",[633,777,36,-17,7,-15]],[2,"","High Street",[523,924,16,2]],[3,"","Jonestown Road",[-330,371,-21,23,-52,-12,-49,-2,-30,28,2,23,15,51,25,62,-1,42,33,37,6,71,9,19]],[2,"","Jonestown Road",[-393,713,34,47,8,37]],[2,"","Jonestown Road",[-371,744,-9,-11]],[2,"US 158","Clemmons Road",[-1108,173,32,13,72,15,26,-2,51,-13,123,33,58,2,13,6,27,26,14,6]],[2,"US 158","Clemmons Road",[-810,217,-23,-5]],[2,"NC 67","Reynolda Road",[32,1408,92,-113]],[2,"NC 67","Reynolda Road",[127,1293,-94,116]],[2,"","Wake Forest Road",[89,1279,12,-2]],[2,"","Reynolda Road",[222,1174,-88,94,-7,25]],[2,"","Reynolda Road",[124,1295,7,-22]],[2,"US 158","South Stratford Road",[-107,636,-5,-11,10,18,57,51,15,61,16,24,-12,-11,-4,-13]],[2,"US 158","South Stratford Road",[-14,779,62,54,95,63,42,20,22,20]],[2,"US 158","South Stratford Road",[-692,259,42,10,135,-34,44,8,20,15,40,46,41,24,67,73,9,15,15,55,23,30,26,24,42,22,17,14,47,42,12,22]],[2,"NC 67","Silas Creek Parkway",[89,1279,-23,-26,-29,-58,-56,-34,-46,-49,0,-27,-22,-52,-4,-66,-7,-25,16,-85,36,-39,33,-27,10,-14,12,-35,9,-9,64,-29,17,-4,245,-3,23,-4,11,-12,-10,13,-23,4,-242,3,-22,5,-60,27,-11,12,-18,42,-71,68,-18,86,8,36,4,59,22,49,0,28,37,41,63,39,27,53,16,17]],[2,"NC 67","Silas Creek Parkway",[419,661,-18,3,17,-4]],[2,"NC 67","Silas Creek Parkway",[378,681,23,-17]],[0,"I 285;US 52;NC 8","John Gold Memorial Expressway",[685,630,-2,-38,-6,-22,-55,-114,-21,-69,7,-37,26,-54,-8,-72,19,-68,-12,-102,-16,-87]],[0,"I 285;US 52;NC 8","John Gold Memorial Expressway",[623,-33,25,187,-20,74,9,63,-5,19,-22,41,-7,39,17,58,60,123,4,15,-1,34,5,13]],[0,"I 40","",[777,611,-96,18,-56,26,-29,8,-69,-14,-73,8,-41,-1,-117,-33,-36,-6,-39,0,-263,35,-163,58,-35,7,-24,-2,-24,-10,-472,-290,-151,-114,-193,-96]],[0,"I 40","",[-1105,202,201,101,101,78,76,51,418,257,46,17,44,2,28,-5,159,-55,250,-33,70,4,88,27,49,9,96,-9,56,14,24,1,80,-34,83,-13]],[0,"US 421;US 158;NC 150","Salem Parkway",[761,943,-48,10,-34,-11,-71,-10,-53,6,-66,-16,-32,-13]],[0,"US 421;US 158;NC 150","Salem Parkway",[451,906,39,15,65,16,53,-6,63,8,44,13,48,-10]],[0,"US 421","Salem Parkway",[-235,735,83,47,97,66,45,22,81,23,108,46,57,-4]],[0,"US 421","Salem Parkway",[209,940,-38,-2,-88,-40,-115,-36,-180,-112]],[0,"US 421;US 158","Salem Parkway",[457,909,-54,-17,-16,4,-34,20,-144,24]],[0,"US 421;US 158","Salem Parkway",[236,935,113,-19,36,-20,18,-5,20,3,28,12]],[2,"","Peters Creek Parkway",[424,889,11,30,15,17,-20,-26]],[2,"","South Liberty Street",[557,947,7,-36]],[2,"","North Liberty Street",[549,1045,-5,-18,13,-80]],[2,"","Knollwood Street",[136,891,-3,35]],[2,"","Research Parkway",[761,837,-11,-5,-37,5,-34,20,-13,30,-7,39,-27,7,-5,7,-2,43]],[2,"","Research Parkway",[622,982,5,-41]],[2,"","Research Parkway",[661,917,6,-40,16,-26,39,-17,31,-2]],[2,"","North Research Parkway",[623,988,2,64]],[3,"","Polo Road",[248,1400,-162,-25,-33,-10,-10,-8,-7,-43,-26,-32,-69,-38,-45,-10]],[3,"","Polo Road",[173,1390,47,4]],[3,"","Polo Road",[248,1400,20,0]],[3,"","Polo Road",[359,1416,-66,-17,-16,1]],[2,"","Tiseland Drive",[-90,940,23,0,3,-4]],[3,"","Robinhood Road",[-1203,1292,22,-10,54,-6,91,-39,78,-22,41,-6,50,0,94,16,49,-1,49,-18,-22,9]],[3,"","Robinhood Road",[-563,1192,-50,15,-35,-5,-25,4]],[3,"","Robinhood Road",[-563,1192,27,-5,114,-4,28,8,47,32,33,8]],[2,"","New Walkertown Road",[774,1028,-18,-6,-27,1,23,-1]],[2,"","West 8th Street",[510,1045,-6,-1,7,0]]]</script>
+    </div>
+    <div class="cc-card">
+      <div class="cc-head"><div><h2>Distance and drive time</h2><p class="cap">Click a column header to sort. Est. drive = straight line × 1.3 at 35 mph average. Detour = extra straight-line miles to drop off at that school on the way to the studio.</p></div></div>
+      <label class="msort" for="dsort"><span class="cc-lbl">Sort by</span><select id="dsort"><option value="d:1">Miles from home</option><option value="w0:1">Closest to Reynolda</option><option value="w1:1">Closest to Stratford</option><option value="name:1">Name</option></select></label><div class="cc-tbox"><table class="stack" id="dtable"></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="cc-page" id="timeline" hidden>
+  <div class="cc-card"><div class="cc-head"><div><h2>Timeline to fall 2027</h2><p class="cap">Est. = based on last year's schedule or not yet published.</p></div></div><ul class="dl" id="alldl"></ul></div>
+</section>
+
+<section class="cc-page" id="method" hidden>
+  <div class="cc-grid2">
+  <div style="display:flex;flex-direction:column;gap:14px">
+  <div class="cc-card"><h2>Which schools are here</h2><dl class="kv">
+   <dt>Residential</dt><dd>Southwest Elementary, from the WS/FCS School Locator (2027-28) for 5448 Hanover Park Dr.</dd>
+   <dt>Zone choice</dt><dd>Your elementary choice zone is Zone 7 Blue: Bolton, Lewisville, Moore, Morgan, Southwest (Bolton left off: weakest academics of the group). School list is from the district's 2024-25 zone booklet; confirm it under the 2027-28 boundaries.</dd>
+   <dt>Magnet / charter</dt><dd>Moore (STEAM magnet, also in zone), The Downtown School (magnet), The Arts Based School (charter lottery).</dd>
+   <dt>Out of zone</dt><dd>Clemmons (Zone 8), Sherwood Forest (Zone 5), Whitaker and Meadowlark (Zone 6). Chosen for strong state grades or a good spot on the route to the studios. Each needs an out-of-zone request, which depends on space.</dd>
+   <dt>Private</dt><dd>Salem Montessori (current preschool), Summit, Forsyth Country Day, Calvary Day, Winston-Salem Montessori.</dd></dl></div>
+  <div class="cc-card"><h2>Ratings</h2><dl class="kv">
+   <dt>GreatSchools</dt><dd>1–10 overall, plus test-score and student-progress sub-ratings and reading/math proficiency vs. state average. Pulled from greatschools.org, Nov 28, 2026.</dd>
+   <dt>NC Report Card</dt><dd>2024-25 School Performance Grade (A–F) and score: 80% proficiency, 20% growth. Growth status shows whether students made a year's progress (not met / met / exceeded).</dd>
+   <dt>Niche</dt><dd>Letter grade blending test data, surveys and parent/student reviews. Pulled from Niche and listings that cite it.</dd>
+   <dt>Private schools</dt><dd>Not graded by GreatSchools or the state. Use tours and Niche where available.</dd></dl></div>
+  <div class="cc-card"><h2>Our rating</h2><p class="cap">A weighted 0–100 blend of four factors: academics (GreatSchools ×10, NC Report Card score, Niche grade converted A+ = 100, A = 95 … D = 50), growth (NC growth status: exceeded 100, met 70, not met 35; GreatSchools student progress ×10), cost (100 − monthly total ÷ $30) and commute (100 − 12 × average detour miles to the two studios). Defaults: academics 35, growth 25, cost 15, commute 25. Growth is weighted up because it is the best available measure of the school's own effect; cost is weighted down because it should separate options, not decide them. Weights are shared between you and adjustable on the Rating tab. Private schools have no growth data, so they get the median growth score of the schools that do; that's flagged on each row. Schools with no published academic rating (Salem Montessori, Winston-Salem Montessori) get no score.</p></div>
+  <div class="cc-card"><h2>Deadlines</h2><p class="cap">Dates come from each school's admissions page. Where next year's date isn't published, it's estimated from last year's schedule and marked "Est." on the Timeline. WS/FCS kindergarten choice/magnet applications have run mid-March to mid-April each year.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+  <div class="cc-card"><h2>Distance and map</h2><dl class="kv">
+   <dt>Locations</dt><dd>Addresses geocoded with the US Census geocoder.</dd>
+   <dt>Miles</dt><dd>Straight-line distance from home.</dd>
+   <dt>Est. drive</dt><dd>Straight-line miles × 1.3 road factor at 35 mph average. Use the Directions links for real routes.</dd>
+   <dt>Detour</dt><dd>Extra straight-line miles to drop off at the school on the way from home to each Pure Barre studio.</dd>
+   <dt>Roads</dt><dd>Main roads from OpenStreetMap, drawn locally (map tiles can't load here).</dd></dl></div>
+  <div class="cc-card"><h2>Cost</h2><dl class="kv">
+   <dt>Tuition</dt><dd>Published 2026-27 kindergarten tuition and required fees, spread over each school's payment plan (e.g., Summit 10 payments, Salem Montessori 12). 2027-28 rates will likely rise.</dd>
+   <dt>Scholarship</dt><dd>NC Opportunity Scholarship Tier 4: up to $3,574/yr for private schools. Tier 4 is funded last in the lottery, so it isn't guaranteed. Toggle it off on the Cost tab.</dd>
+   <dt>Baseline</dt><dd>Current Salem Montessori Children's House payment: $1,291.67 × 12.</dd>
+   <dt>Monthly</dt><dd>(Tuition + fees − scholarship) ÷ payments + after-school care.</dd></dl></div>
+  <div class="cc-card"><h2>Pickup clock</h2><dl class="kv">
+   <dt>Bell times</dt><dd>WS/FCS 2026-27 bell schedule; private schools from their own sites.</dd>
+   <dt>WS/FCS care</dt><dd>YMCA After School Academy: $280/mo, or $20/day drop-in × days per week × 3.6 weeks/mo, whichever is less. Spread over 10 months.</dd>
+   <dt>Summit</dt><dd>$12/hr drop-in (2025-26 handbook) × hours after 1:30 × days per week × 36 weeks, over 10 payments.</dd>
+   <dt>Unknown</dt><dd>Where a school doesn't publish its after-care rate, the clock shows "rate needed". Enter it in the Cost breakdown.</dd></dl></div>
+  <div class="cc-card"><h2>Your data</h2><p class="cap">Stages, notes, drive times and cost overrides are saved to shared storage so you both see the same board. The password is a simple screen lock, not real security; anyone the page is shared with can get past it.</p></div>
+  </div>
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+{
+const SCHOOLS=[
+ {id:'southwest',name:'Southwest Elementary',type:'Public · assigned for 2027-28',grades:'PK–5',cost:'Free',dates:'WS/FCS kindergarten registration opens in February',notes:'1631 SW School Rd, Clemmons. Your assigned school for 2027-28 per the WS/FCS School Locator (Southwest → Meadowlark Middle → West Forsyth High). Bell 8:10–2:40. Register in February; no application needed.'},
+ {id:'morgan',name:'Frank Morgan Elementary',type:'Public · zone choice (assigned 2026-27)',grades:'PK–5',cost:'Free',dates:'K choice window ~Mar–Apr',notes:'3210 Village Point Dr, Clemmons. Your assigned school under the 2026-27 boundaries; the new boundaries move you to Southwest for 2027-28. In your Zone 7 Blue choice zone, so you can request it in the K choice window. Bell 7:55–2:25.'},
+ {id:'clemmons',name:'Clemmons Elementary',type:'Public · out of zone (Zone 8)',grades:'PK–5',cost:'Free',dates:'Out-of-zone request only',notes:'6200 Bingham Ave, Clemmons. Clemmons is in Zone 8; your 2027-28 elementary choice zone is Zone 7 Blue (WS/FCS locator). Attending would need an out-of-zone request, which is not guaranteed.'},
+ {id:'sherwood',name:'Sherwood Forest Elementary',type:'Public · out of zone (Zone 5)',grades:'PK–5',cost:'Free',dates:'Out-of-zone request in the K choice window',notes:'1055 Yorkshire Rd, off Robinhood Rd toward Reynolda. Highest NC grade of any school near you. Bell 8:20–2:50. Out-of-zone request: approval depends on space and is not guaranteed; ask WS/FCS whether a bus is provided.'},
+ {id:'whitaker',name:'Whitaker Elementary',type:'Public · out of zone (Zone 6)',grades:'PK–5',cost:'Free',dates:'Out-of-zone request in the K choice window',notes:'2600 Buena Vista Rd, between the Reynolda and Stratford studios. Bell 7:55–2:25. Out-of-zone request: approval depends on space and is not guaranteed; ask WS/FCS whether a bus is provided.'},
+ {id:'meadowlark',name:'Meadowlark Elementary',type:'Public · out of zone (Zone 6)',grades:'PK–5',cost:'Free',dates:'Out-of-zone request in the K choice window',notes:'401 Meadowlark Dr, next to Meadowlark Middle (her assigned middle school). Large school (~830). Bell 8:20–2:50. Out-of-zone request: approval depends on space and is not guaranteed; ask WS/FCS whether a bus is provided.'},
+ {id:'moore',name:'Moore Magnet Elementary',type:'Public · magnet (STEAM) · Zone 7 Blue',grades:'PK–5',cost:'Free',dates:'K choice window ~Mar–Apr',notes:'451 Knollwood St, a few blocks from Pure Barre Stratford Road. STEAM magnet and also in your choice zone. Bell 8:45–3:15. WS/FCS guarantees magnet transportation via shuttle stops.'},
+ {id:'lewisville',name:'Lewisville Elementary',type:'Public · zone choice (Zone 7 Blue)',grades:'PK–5',cost:'Free',dates:'K choice window ~Mar–Apr',notes:'150 Lucy Ln, Lewisville. Highest-rated school in your zone, but west of home, away from both studios. Bell 7:55–2:25.'},
+ {id:'salemmont',name:'Salem Montessori School',type:'Private · Montessori (current preschool)',grades:'Infant–6th',cost:'$11,750',dates:'Ask about re-enrollment for K',notes:'Her current preschool. The Elementary program covers K–6, five days a week, 8:45–3:00, so she could stay on. Listed at 2651 Pilgrim Ct, Winston-Salem 27106; confirm the K campus.'},
+ {id:'downtown',name:'The Downtown School',type:'Public magnet',grades:'PK–8',cost:'Free',dates:'K magnet window ~Mar 16 – Apr 17 (last year)',notes:'601 N Cherry St, downtown. Countywide magnet (PK–8), so it is open to you outside your zone. Apply in the K magnet window. Bell 8:35–3:05. WS/FCS guarantees magnet transportation via shuttle stops.'},
+ {id:'arts',name:'The Arts Based School',type:'Charter (lottery)',grades:'K–8',cost:'Free',dates:'Apply in Jan · due Jan 31, 3 PM · lottery 2nd Tue of Feb',notes:'1380 N Martin Luther King Jr Dr. Tuition-free public charter with arts-integrated academics (music, dance, visual art, theater). Admission is by lottery only; students must be 5 by Aug 31. In-house aftercare; rates are in their 2026-27 aftercare handbook. Call (336) 748-4116.'},
+ {id:'summit',name:'Summit School',type:'Private · independent',grades:'PK–9',cost:'$22,450 + $1,700 fees',dates:'Aid Dec 31 · Apply Jan 31 · Decisions Mar 11',notes:'2100 Reynolda Rd. K requires age 5 by June 1 (she qualifies). Rolling admission after Mar 11 if space allows.'},
+ {id:'fcds',name:'Forsyth Country Day',type:'Private · independent',grades:'PK–12',cost:'$19,960',dates:'First round ~Feb 12 · K decisions ~Mar 30 (last cycle)',notes:'Lewisville. K tuition includes before- and after-school care. $100 application fee. K requires age 5 by Aug 1, 2027.'},
+ {id:'calvary',name:'Calvary Day School',type:'Private · Baptist',grades:'PK–12',cost:'$12,497',dates:'Early-consideration application closes Dec 31',notes:'134 S Peace Haven Rd, close to home. Also offers transitional kindergarten.'},
+ {id:'montessori',name:'Winston-Salem Montessori',type:'Private · Montessori',grades:'PK–9',cost:'Ask school',dates:'Rolling admission',notes:'6050 Holder Rd, Clemmons. Book a parent information session on their site.'}
+];
+const DEAD=[
+ {d:'2026-12-31',t:'Summit financial aid deadline',s:'summit'},{d:'2026-12-31',t:'Calvary Day early-consideration application closes',s:'calvary'},
+ {d:'2027-01-31',t:'Summit application due (first round)',s:'summit'},{d:'2027-02-01',t:'WS/FCS kindergarten registration opens',e:1,pub:1},
+ {d:'2027-01-31',t:'Arts Based School lottery application due (3 PM)',s:'arts',e:1},{d:'2027-02-09',t:'Arts Based School lottery',s:'arts',e:1},{d:'2027-02-02',t:'Opportunity Scholarship priority window opens',pri:1},{d:'2027-02-12',t:'Forsyth Country Day first-round applications',s:'fcds',e:1},
+ {d:'2027-03-02',t:'Opportunity Scholarship priority window closes',pri:1},{d:'2027-03-11',t:'Summit first-round acceptances',s:'summit'},
+ {d:'2027-03-16',t:'WS/FCS kindergarten magnet & choice window opens',e:1,pub:1},{d:'2027-03-30',t:'Forsyth Country Day kindergarten acceptances',s:'fcds',e:1},{d:'2027-04-17',t:'WS/FCS kindergarten magnet & choice window closes',e:1,pub:1}];
+const HOME={lat:36.069097,lon:-80.362974,addr:'5448 Hanover Park Dr, Winston-Salem, NC 27103'};
+const GEO={sherwood:[36.105452,-80.310510,'1055 Yorkshire Rd, Winston-Salem, NC 27106'],whitaker:[36.108156,-80.287436,'2600 Buena Vista Rd, Winston-Salem, NC 27104'],meadowlark:[36.101942,-80.365765,'401 Meadowlark Dr, Winston-Salem, NC 27106'],moore:[36.087460,-80.286221,'451 Knollwood St, Winston-Salem, NC 27103'],lewisville:[36.094891,-80.420608,'150 Lucy Ln, Lewisville, NC 27023'],morgan:[36.037890,-80.388879,'3210 Village Point Dr, Clemmons, NC 27012'],clemmons:[36.025538,-80.375288,'6200 Bingham Ave, Clemmons, NC 27012'],
+ southwest:[36.064198,-80.386384,'1631 SW School Rd, Clemmons, NC 27012'],downtown:[36.101263,-80.247493,'601 N Cherry St, Winston-Salem, NC 27101'],
+ arts:[36.104379,-80.244830,'1380 N Martin Luther King Jr Dr, Winston-Salem, NC 27101'],summit:[36.123372,-80.283525,'2100 Reynolda Rd, Winston-Salem, NC 27106'],
+ fcds:[36.099723,-80.390721,'5501 Shallowford Rd, Lewisville, NC 27023'],calvary:[36.084530,-80.347983,'5000 Country Club Rd, Winston-Salem, NC 27104'],
+ montessori:[36.066202,-80.374288,'6050 Holder Rd, Clemmons, NC 27012'],
+ salemmont:[36.122006,-80.264780,'2651 Pilgrim Ct, Winston-Salem, NC 27106']};
+const GSU='https://www.greatschools.org/north-carolina/';
+const GS={sherwood:{r:8,ts:10,sp:5,rd:83,ma:89,str:10,n:666,rev:'4.0 (6)',u:'winston_salem/710-Sherwood-Forest-Elementary/'},whitaker:{r:9,ts:9,sp:9,rd:75,ma:80,str:11,n:491,rev:'3.6 (10)',u:'winston_salem/720-Whitaker-Elementary/'},meadowlark:{r:9,ts:9,sp:8,rd:77,ma:83,str:11,n:833,rev:'2.7 (19)',u:'winston_salem/728-Meadowlark-Elementary/'},
+moore:{r:2,ts:3,sp:1,rd:47,ma:46,str:11,n:464,rev:'4.3',u:'winston_salem/697-Moore-Elementary/'},lewisville:{r:9,ts:10,sp:7,rd:82,ma:86,str:12,n:592,rev:'4.0',u:'lewisville/693-Lewisville-Elementary/'},
+southwest:{r:6,ts:9,sp:2,rd:73,ma:78,str:9,n:529,rev:'3.9 (19)',u:'clemmons/713-Southwest-Elementary/'},
+ morgan:{r:5,ts:7,sp:3,rd:61,ma:74,str:11,n:761,rev:'3.9 (14)',u:'clemmons/7966-Frank-Morgan-Elementary-School/'},
+ clemmons:{r:8,ts:9,sp:6,rd:72,ma:82,str:13,n:822,rev:'3.8 (13)',u:'clemmons/676-Clemmons-Elementary/'},
+ downtown:{r:7,ts:8,sp:5,rd:77,ma:74,str:9,n:400,rev:'3.6 (8)',u:'winston_salem/726-The-Downtown-School/'},
+ arts:{r:7,ts:7,sp:6,rd:68,ma:59,str:13,n:579,rev:'3.9 (19)',u:'winston_salem/2936-The-Arts-Based-School/'}};
+const SRCU='https://ncreports.ondemand.sas.com/src/';
+const NCRC={sherwood:{g:'A',s:85,eg:'Met',es:76.2},whitaker:{g:'B',s:84,eg:'Met',es:84.1},meadowlark:{g:'B',s:76,eg:'Not met',es:66.3},moore:{g:'C',s:57,eg:'Met',es:79.4},lewisville:{g:'B',s:81,eg:'Not met',es:64},southwest:{g:'B',s:71,eg:'Not met',es:58.1},morgan:{g:'B',s:74,eg:'Exceeded',es:87.4},clemmons:{g:'B',s:80,eg:'Met',es:73.2},downtown:{g:'B',s:75,eg:'Met',es:77.7},arts:{g:'B',s:73,eg:'Exceeded',es:93.2}};
+const NICHE={sherwood:{g:'A'},whitaker:{g:'A-'},meadowlark:{g:'A-'},moore:{g:'B-'},lewisville:{g:'A'},southwest:{g:'A',r:'#94 public elementary in NC'},morgan:{g:'A-',r:'#321 public elementary in NC'},clemmons:{g:'A-',r:'#172 public elementary in NC'},downtown:{g:'A-',r:'#163 public elementary in NC'},arts:{g:'A-'},summit:{g:'A'},fcds:{g:'A+'},calvary:{g:'A'}};
+const LMK=[['Hanes Mall',36.073852,-80.298767],['Wake Forest Univ.',36.135538,-80.277626],['Tanglewood Park',36.019357,-80.403193],['Downtown W-S',36.094909,-80.243312],['Clemmons',36.021225,-80.382830],['Lewisville',36.096392,-80.421098]];
+const ROADS=(()=>{try{return JSON.parse(document.getElementById('roadsdata').textContent).map(([c,ref,name,d])=>{const p=[[(d[0]-803000)/1e4,(d[1]+360000)/1e4]];for(let i=2;i<d.length;i+=2){const q=p[p.length-1];p.push([q[0]+d[i]/1e4,q[1]+d[i+1]/1e4])}return{c,ref,name,p}})}catch(e){return[]}})();
+const RLAB={'I 40':'I-40','US 421|Salem Parkway':'US-421 / Salem Pkwy','US 421':'US-421','NC 67|Silas Creek Parkway':'Silas Creek Pkwy','US 158|South Stratford Road':'Stratford Rd','|South Peace Haven Road':'Peace Haven Rd','|Peace Haven Road':'Peace Haven Rd','|Country Club Road':'Country Club Rd','|Lewisville Clemmons Road':'Lewisville-Clemmons Rd','NC 67|Reynolda Road':'Reynolda Rd','|Hanes Mall Boulevard':'Hanes Mall Blvd','US 158|Clemmons Road':'US-158','|Jonestown Road':'Jonestown Rd','|Robinhood Road':'Robinhood Rd','|University Parkway':'University Pkwy','NC 150|Peters Creek Parkway':'Peters Creek Pkwy'};
+const VIEW={z:1,vx:null,vy:null},LAY={roads:true,rings:true,lmk:true,work:true};
+const tcol=t=>/private/i.test(t)?'var(--t-pri)':/magnet|charter/i.test(t)?'var(--t-cho)':'var(--t-pub)';
+const miles=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
+const dirUrl=a=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(HOME.addr)+'&destination='+encodeURIComponent(a);
+const WORK=[{id:'w1',k:'R',name:'Pure Barre · Reynolda Village',short:'Reynolda',lat:36.125656,lon:-80.285421,addr:'114K Reynolda Village, Winston-Salem, NC 27106',geo:'2201 Reynolda Rd'},
+ {id:'w2',k:'S',name:'Pure Barre · Stratford Road',short:'Stratford',lat:36.093059,lon:-80.279848,addr:'205-P S Stratford Rd, Winston-Salem, NC 27103',geo:'205 S Stratford Rd'}];
+WORK.forEach(w=>w.home=miles(HOME.lat,HOME.lon,w.lat,w.lon));
+const viaUrl=(a,w)=>dirUrl(w.addr)+'&waypoints='+encodeURIComponent(a);
+let hl=null;
+const S={status:{},custom:[]};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let cur=lsGet('ksd:cur')||'southwest',db=null,mode='loading';
+const all=()=>SCHOOLS.concat(S.custom.map(c=>({id:c.id,name:c.name||'Untitled',type:c.type||'Added school',grades:'',cost:c.cost||'',dates:c.dates||'',notes:'',custom:1})));
+const val=s=>s==null?null:(typeof s.data==='function'?(s.exists===false?null:s.data()):(s.exists===false?null:s));
+const docsOf=s=>(s?.docs||(Array.isArray(s)?s:[])).map(d=>({id:String(d.id),v:typeof d.data==='function'?d.data():(d.data??d)}));
+// saving: one write in flight per doc
+const pend={},busy={};
+function save(path,data){pend[path]=JSON.parse(JSON.stringify(data));flush(path)}
+async function flush(path){if(busy[path]||!(path in pend))return;const d=pend[path];delete pend[path];busy[path]=1;
+ try{if(db)await db.doc(path).set(d);else lsSet('ksd:'+path,JSON.stringify(d))}catch(e){setSync('Couldn’t save. Check your connection and try again.')}
+ busy[path]=0;flush(path)}
+const delDoc=async path=>{try{if(db)await db.doc(path).delete();else{try{localStorage.removeItem('ksd:'+path)}catch(e){}}}catch(e){setSync('Couldn’t remove that school.')}};
+const timers={},dirty={};const later=(k,f,ms=500)=>{clearTimeout(timers[k]);timers[k]=setTimeout(f,ms)};
+const setSync=t=>{$('sync').textContent=t};
+const st=id=>S.status[id]||(S.status[id]={});
+const STAGES=[['consider','Considering'],['tour','Touring'],['applied','Applied'],['accepted','Accepted'],['out','Ruled out']];
+const stageOf=id=>{const t=st(id);return STAGES.some(x=>x[0]===t.stage)?t.stage:t.out?'out':t.accepted?'accepted':t.applied?'applied':t.toured?'tour':'consider'};
+const stageName=k=>(STAGES.find(x=>x[0]===k)||STAGES[0])[1];
+const setStage=(id,k)=>{const t=st(id);t.stage=k;t.out=k==='out';save('schools/'+id,t);render()};
+const isPub=s=>/public|magnet|charter/i.test(s.type),isPri=s=>/private/i.test(s.type);
+const dlFor=s=>DEAD.filter(x=>x.s===s.id||(x.pub&&isPub(s)&&!/charter/i.test(s.type))||(x.pri&&isPri(s)));
+const today=()=>{const n=new Date();n.setHours(0,0,0,0);return n};
+const nextFor=s=>{const n=today();return dlFor(s).find(x=>new Date(x.d+'T00:00:00')>=n)};
+const daysTo=x=>Math.round((new Date(x.d+'T00:00:00')-today())/864e5);
+const costNum=c=>{const m=String(c).replace(/,/g,'').match(/\d{4,}/);return /free/i.test(c)?0:m?+m[0]:null};
+// render
+function dlHtml(list){const now=new Date();now.setHours(0,0,0,0);const names=Object.fromEntries(all().map(s=>[s.id,s.name]));
+ return list.map(x=>{const d=new Date(x.d+'T00:00:00'),n=Math.round((d-now)/864e5);
+  return`<li class="${n<0?'past':''}"><div class="days">${n<0?'Done':n===0?'Today':n}<small>${n<0?esc(d.toLocaleDateString('en-US',{month:'short',day:'numeric'})):n===0?'':(n===1?'day':'days')}</small></div><div><strong>${esc(x.t)}</strong><br><span class="mute">${esc(d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</span>${x.e?'<span class="tag">Est.</span>':''}${x.s&&['applied','accepted'].includes(stageOf(x.s))?'<span class="tag ok">'+stageName(stageOf(x.s))+'</span>':''}</div></li>`}).join('')}
+function rDead(){$('alldl').innerHTML=dlHtml(DEAD.slice().sort((a,b)=>a.d.localeCompare(b.d)))}
+function dRows(){return all().map(s=>{const g=GEO[s.id],d=g?miles(HOME.lat,HOME.lon,g[0],g[1]):null;return{s,g,d,est:d==null?null:Math.round(d*1.3/35*60),drive:st(s.id).drive||'',w:g?WORK.map(w=>{const x=miles(g[0],g[1],w.lat,w.lon);return{x,det:d+x-w.home}}):null}}).sort((a,b)=>(a.d??1e9)-(b.d??1e9)).map((r,i)=>({...r,n:i+1}))}
+let DS={k:'d',d:1};
+const dSort=R=>{const v=(r,k)=>k==='name'?r.s.name:k==='type'?r.s.type:k==='d'?r.d:k==='est'?r.est:r.w?r.w[+k.slice(1)].x:null;
+ return R.slice().sort((a,b)=>{const x=v(a,DS.k),y=v(b,DS.k);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return DS.d*(typeof x==='string'?x.localeCompare(y):x-y)})};
+function rDist(){const R=dRows(),G=R.filter(r=>r.d!=null),f=document.activeElement;
+ const near=G[0],avg=G.length?G.reduce((a,r)=>a+r.d,0)/G.length:0,in5=G.filter(r=>r.d<=5).length;
+ const k=(c,l,v,sub)=>`<div class="cc-kpi ${c}"><span class="lbl">${l}</span><span class="val">${v}</span><span class="sub">${sub}</span></div>`;
+ $('dkpis').innerHTML=k('k0','Closest',near?`${near.d.toFixed(1)}<small> mi</small>`:'—',near?esc(near.s.name):'')+
+  k('k0','Farthest',G.length?`${G[G.length-1].d.toFixed(1)}<small> mi</small>`:'—',G.length?esc(G[G.length-1].s.name):'')+
+  k('k0','Within 5 miles',`${in5}<small> / ${G.length}</small>`,'schools')+
+  WORK.map(w=>{const b=G.filter(r=>r.w).sort((a,c)=>a.w[WORK.indexOf(w)].det-c.w[WORK.indexOf(w)].det)[0];return k('k2',`Home → ${w.short}`,`${w.home.toFixed(1)}<small> mi</small>`,b?`Least detour: ${esc(b.s.name)} (+${Math.max(0,b.w[WORK.indexOf(w)].det).toFixed(1)} mi) · <a class="dir" href="${esc(dirUrl(w.addr))}" target="_blank" rel="noopener">Route ↗</a>`:'')}).join('');
+ if(!(f&&f.dataset&&f.dataset.drive))$('dtable').innerHTML=`<thead><tr>${[['name','School'],['d','Miles from home'],['est','Est. drive']].concat(WORK.map((w,i)=>['w'+i,'School → '+w.short])).map(([k,n])=>`<th data-k="${k}"${DS.k===k?` aria-sort="${DS.d>0?'ascending':'descending'}"`:''}>${n}</th>`).join('')}<th>Directions</th></tr></thead><tbody>${dSort(R).map(r=>`<tr data-id="${esc(r.s.id)}" class="${hl===r.s.id?'on':''}"><td><span class="num-badge" style="background:${r.g?tcol(r.s.type):'var(--cc-muted)'}">${r.g?r.n:'–'}</span><strong>${esc(r.s.name)}</strong>${stageOf(r.s.id)==='out'?' <span class="tag">Ruled out</span>':''}</td><td class="num">${r.d==null?'—':r.d.toFixed(1)}</td><td class="num">${r.est==null?'—':'~'+r.est+' min'}</td>${WORK.map((w,i)=>`<td class="num">${r.w?`${r.w[i].x.toFixed(1)} mi<br><span class="cap">+${Math.max(0,r.w[i].det).toFixed(1)} detour · <a class="dir" href="${esc(viaUrl(r.g[2],w))}" target="_blank" rel="noopener">via ↗</a></span>`:'—'}</td>`).join('')}<td>${r.g?`<a class="dir" href="${esc(dirUrl(r.g[2]))}" target="_blank" rel="noopener">Google Maps ↗</a>`:'<span class="cap">No address</span>'}</td></tr>`).join('')}</tbody>`;
+ drawMap()}
+function drawMap(){const box=$('map'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+ const R=dRows().filter(r=>r.g),c=Math.cos(HOME.lat*Math.PI/180),P=(la,lo)=>[(lo-HOME.lon)*c,(la-HOME.lat)];
+ const pts=R.map(r=>P(r.g[0],r.g[1])).concat([[0,0]],WORK.map(w=>P(w.lat,w.lon))),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const pad=W<520?28:42,sx=(W-2*pad)/(Math.max(...xs)-Math.min(...xs)||1),sy=(H-2*pad)/(Math.max(...ys)-Math.min(...ys)||1),k0=Math.min(sx,sy);
+ if(VIEW.vx==null){VIEW.vx=(Math.max(...xs)+Math.min(...xs))/2;VIEW.vy=(Math.max(...ys)+Math.min(...ys))/2}
+ const k=k0*VIEW.z,cx=VIEW.vx,cy=VIEW.vy,X=p=>W/2+(p[0]-cx)*k,Y=p=>H/2-(p[1]-cy)*k;VIEW.k=k;
+ const mpx=k/69.05,hx=X([0,0]),hy=Y([0,0]);
+ let o='';
+ if(LAY.roads){const seen={};const vis=pp=>pp.some(q=>{const x=X(q),y=Y(q);return x>-50&&x<W+50&&y>-50&&y<H+50});
+  for(const c of [3,2,1,0])for(const r of ROADS){if(r.c!==c||!vis(r.p.map(q=>P(q[1],q[0]))))continue;o+=`<path class="road r${c}" d="M${r.p.map(q=>{const pq=P(q[1],q[0]);return X(pq).toFixed(1)+','+Y(pq).toFixed(1)}).join('L')}"/>`}
+  const best={};for(const r of ROADS){const lab=RLAB[r.ref+'|'+r.name]||RLAB[r.ref]||RLAB['|'+r.name];if(!lab)continue;const pts=r.p.map(q=>P(q[1],q[0])).map(q=>[X(q),Y(q)]).filter(q=>q[0]>30&&q[0]<W-30&&q[1]>20&&q[1]<H-20);if(pts.length<2)continue;let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(!best[lab]||L>best[lab].L)best[lab]={L,pts}}
+  for(const [lab,b] of Object.entries(best)){if(b.L<lab.length*7)continue;let acc=0,i=1;for(;i<b.pts.length;i++){acc+=Math.hypot(b.pts[i][0]-b.pts[i-1][0],b.pts[i][1]-b.pts[i-1][1]);if(acc>=b.L/2)break}const a=b.pts[i-1],c2=b.pts[Math.min(i,b.pts.length-1)];let ang=Math.atan2(c2[1]-a[1],c2[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;const mx=(a[0]+c2[0])/2,my=(a[1]+c2[1])/2;o+=`<text class="rlbl" text-anchor="middle" transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" dy="-4">${esc(lab)}</text>`}}
+ if(LAY.lmk)o+=LMK.map(([n,la,lo])=>{const p=P(la,lo),x=X(p),y=Y(p);return x<0||x>W||y<0||y>H?'':`<g class="lmk" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="M0,-5 L5,0 L0,5 L-5,0Z"/><text x="8" y="4">${esc(n)}</text></g>`}).join('');
+ if(LAY.rings)for(const m of [2,5,10]){o+=`<circle class="ring" cx="${hx}" cy="${hy}" r="${m*mpx}"/><text class="rlab" x="${hx+m*mpx*0.707+4}" y="${hy-m*mpx*0.707-4}">${m} MI</text>`}
+ const sb=[0.25,0.5,1,2,5].find(v=>v*mpx>=60)||5;o+=`<g transform="translate(${pad-14},${H-18})"><line x1="0" x2="${sb*mpx}" y1="0" y2="0" stroke="var(--cc-ink)" stroke-width="2"/><line x1="0" x2="0" y1="-5" y2="0" stroke="var(--cc-ink)" stroke-width="2"/><line x1="${sb*mpx}" x2="${sb*mpx}" y1="-5" y2="0" stroke="var(--cc-ink)" stroke-width="2"/><text class="rlab" x="0" y="-8">${sb} MI</text></g>`;
+ o+=`<g transform="translate(${W-24},26)"><path d="M0,-12 L6,6 L0,2 L-6,6Z" fill="var(--cc-ink)"/><text class="rlab" x="0" y="20" text-anchor="middle">N</text></g>`;
+ if(hl){const r=R.find(z=>z.s.id===hl);if(r){const p=P(r.g[0],r.g[1]);o+=`<line class="ray" x1="${hx}" y1="${hy}" x2="${X(p)}" y2="${Y(p)}"/>`}}
+ o+=[...R].reverse().map(r=>{const p=P(r.g[0],r.g[1]);return`<g class="pin${hl===r.s.id?' on':''}${stageOf(r.s.id)==='out'?' out':''}" data-id="${esc(r.s.id)}" transform="translate(${X(p)},${Y(p)})" tabindex="0" role="button" aria-label="${esc(r.s.name)}, ${r.d.toFixed(1)} miles"><circle r="11" fill="${tcol(r.s.type)}"/><text text-anchor="middle" dy=".35em">${r.n}</text></g>`}).join('');
+ o+=(LAY.work?WORK:[]).map(w=>{const p=P(w.lat,w.lon),x=X(p),y=Y(p);return`<g class="work" transform="translate(${x},${y})"><rect x="-10" y="-10" width="20" height="20" rx="3" fill="var(--p2)" stroke="var(--cc-ring)" stroke-width="1.5"/><text text-anchor="middle" dy=".35em" style="fill:#fff;font:700 12px var(--cc-f)">${w.k}</text><text x="14" y="4" style="font:700 12px var(--cc-f);letter-spacing:.04em;fill:var(--cc-ink);paint-order:stroke;stroke:var(--cc-hover);stroke-width:3px">${w.short.toUpperCase()}</text></g>`}).join('');
+ o+=`<g transform="translate(${hx},${hy})"><path d="M-10,2 L0,-9 L10,2 L7,2 L7,10 L-7,10 L-7,2Z" fill="var(--cc-ink)" stroke="var(--cc-panel)" stroke-width="1.5"/></g><text x="${hx+14}" y="${hy+4}" style="font:700 13px var(--cc-f);letter-spacing:.05em;fill:var(--cc-ink)">HOME</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o;
+ const tip=$('maptip'),r=hl&&R.find(z=>z.s.id===hl);
+ if(r){const p=P(r.g[0],r.g[1]),x=X(p),y=Y(p);tip.hidden=false;tip.innerHTML=`<b>${esc(r.s.name)}</b>${r.d.toFixed(1)} mi straight line · ${r.drive?esc(r.drive)+' min (yours)':'~'+r.est+' min est.'}<br><span class="cap">${esc(r.g[2])}</span>`;
+  const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(W-tw-4,x+14))+'px';tip.style.top=Math.max(4,Math.min(H-th-4,y-th-14))+'px'}else tip.hidden=true}
+const mapRO=new ResizeObserver(()=>drawMap());
+const zoomAt=(f,px,py)=>{const box=$('map'),W=box.clientWidth,H=box.clientHeight,k=VIEW.k||1;if(px==null){px=W/2;py=H/2}const z=Math.max(.6,Math.min(12,VIEW.z*f)),wx=VIEW.vx+(px-W/2)/k,wy=VIEW.vy-(py-H/2)/k,k2=k*z/VIEW.z;VIEW.z=z;VIEW.vx=wx-(px-W/2)/k2;VIEW.vy=wy+(py-H/2)/k2;drawMap()};
+$('zin').addEventListener('click',()=>zoomAt(1.5));$('zout').addEventListener('click',()=>zoomAt(1/1.5));$('zfit').addEventListener('click',()=>{VIEW.z=1;VIEW.vx=null;drawMap()});
+$('layers').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;LAY[b.dataset.l]=!LAY[b.dataset.l];b.setAttribute('aria-pressed',LAY[b.dataset.l]);drawMap()});
+{const m=$('map'),pts=new Map();let moved=false,last=null,pd=null;
+ m.addEventListener('wheel',e=>{if(e.target.closest('.mapctl'))return;e.preventDefault();const r=m.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ m.addEventListener('pointerdown',e=>{if(e.target.closest('.mapctl'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;last=[e.clientX,e.clientY];if(pts.size===2){const [a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ m.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pd){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=m.getBoundingClientRect();zoomAt(d/pd,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pd=d;moved=true;return}
+  const dx=e.clientX-last[0],dy=e.clientY-last[1];if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){moved=true;m.setPointerCapture(e.pointerId);m.classList.add('drag')}last=[e.clientX,e.clientY];VIEW.vx-=dx/VIEW.k;VIEW.vy+=dy/VIEW.k;drawMap()});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pd=null;m.classList.remove('drag');if(pts.size===1)last=[...pts.values()][0]};m.addEventListener('pointerup',up);m.addEventListener('pointercancel',up);
+ m.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();moved=false}},true)}mapRO.observe($('map'));
+const pickHl=id=>{hl=hl===id?null:id;for(const tr of $('dtable').querySelectorAll('tr[data-id]'))tr.classList.toggle('on',tr.dataset.id===hl);drawMap()};
+$('map').addEventListener('click',e=>{if(e.target.closest('.mapctl'))return;const g=e.target.closest('.pin');pickHl(g?g.dataset.id:hl)});
+$('map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickHl(g.dataset.id)}});
+$('dsort').addEventListener('change',e=>{const[k,d]=e.target.value.split(':');DS={k,d:+d};rDist()});
+$('dtable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;DS=DS.k===k?{k,d:-DS.d}:{k,d:1};rDist();return}if(e.target.closest('a,input'))return;const tr=e.target.closest('tr[data-id]');if(tr)pickHl(tr.dataset.id)});
+$('dtable').addEventListener('input',e=>{const id=e.target.dataset.drive;if(!id)return;const v=e.target.value.replace(/[^0-9]/g,'').slice(0,3);if(v!==e.target.value)e.target.value=v;st(id).drive=v;setSync('Saving…');later('d'+id,()=>{save('schools/'+id,st(id));setSync(mode==='shared'?'Saved · shared':'Saved on this device');drawMap()},700)});
+
+const tdot=s=>tcol(s.type);
+const NOW={m:1291.67,n:12,label:'Salem Montessori · Children’s House full day'};
+const COST={salemmont:{t:11750,f:0,m:12,c:0,note:'Elementary 5-day (K–6). School lists 12 payments of $979.17.'},
+ summit:{t:22450,f:1700,m:10,c:0,note:'Fees: lunch $1,365, books $65, security $270. Pay in 1, 2 or 10 payments (May–Feb). Care comes from the pickup clock.'},
+ fcds:{t:19960,f:0,m:10,c:0,note:'Includes before- and after-school care. Plan length not published; 10 assumed.'},
+ calvary:{t:12497,f:0,m:12,c:0,note:'12-month plan listed at $1,041/mo (June–May).'},
+ montessori:{t:null,f:0,m:10,c:0,note:'Tuition by request. Enter it once you have it.'}};
+const fm=v=>v==null||isNaN(v)?'—':'$'+Math.round(v).toLocaleString();
+const fm2=v=>v==null||isNaN(v)?'—':'$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+let SCH=lsGet('ksd:sch')==null?3574:(+lsGet('ksd:sch')||0);
+const T0=420,T1=1080,tp=m=>{const h=Math.floor(m/60),mm=m%60;return`${(h+11)%12+1}:${String(mm).padStart(2,'0')}${h<12?'am':'pm'}`};
+const PK=()=>{const e=st('summit').ext||{};return{pick:Math.min(1080,Math.max(810,+e.pick||900)),dpw:[2,3,4,5].includes(+e.dpw)?+e.dpw:5,rate:e.rate==null?12:+e.rate}};
+const YMCA={mo:280,day:20};
+const CARE={summit:{st:490,end:810,kind:'hour',hrs:'K 8:10–1:30',care:'Summit Afterschool to 5:15'},
+ southwest:{st:490,end:880,kind:'ymca',hrs:'8:10–2:40',care:'YMCA After School Academy (Jerry Long YMCA)'},
+ sherwood:{st:500,end:890,kind:'ymca',hrs:'8:20–2:50',care:'YMCA After School Academy'},
+ whitaker:{st:475,end:865,kind:'ymca',hrs:'7:55–2:25',care:'YMCA After School Academy'},
+ meadowlark:{st:500,end:890,kind:'ymca',hrs:'8:20–2:50',care:'YMCA After School Academy'},
+ moore:{st:525,end:915,kind:'ymca',hrs:'8:45–3:15',care:'YMCA After School Academy'},
+ lewisville:{st:475,end:865,kind:'ymca',hrs:'7:55–2:25',care:'YMCA After School Academy'},
+ morgan:{st:475,end:865,kind:'ymca',hrs:'7:55–2:25',care:'YMCA After School Academy (Jerry Long YMCA)'},
+ clemmons:{st:475,end:865,kind:'ymca',hrs:'7:55–2:25',care:'YMCA After School Academy, on site'},
+ downtown:{st:515,end:905,kind:'ymca',hrs:'8:35–3:05',care:'YMCA After School Academy'},
+ salemmont:{st:525,end:900,kind:'ask',hrs:'Elementary 8:45–3:00',care:'Ask about after care'},
+ calvary:{st:495,end:900,kind:'ask',hrs:'~8:15–3:00 (TK hours; confirm K)',care:'Calvary After School Care, rate not published'},
+ arts:{st:465,end:870,kind:'ask',hrs:'7:45–2:30 (confirm)',care:'In-house aftercare; rate in their handbook'},
+ fcds:{st:435,end:1080,kind:'incl',hrs:'School + care',care:'Before & after care included in K tuition'}};
+function careFor(id){const c=CARE[id],p=PK();if(!c)return{kind:'none'};if(c.kind==='incl')return{...c,mo:0,yr:0,note:'Included'};
+ const gap=Math.max(0,p.pick-c.end);if(!gap)return{...c,gap,mo:0,yr:0,note:'Done before pickup'};
+ if(c.kind==='hour'){const yr=gap/60*p.rate*p.dpw*36;return{...c,gap,yr,mo:yr/10,note:`${(gap/60).toFixed(2).replace(/\.?0+$/,'')} hr × ${fm2(p.rate)} × ${p.dpw} d × 36 wk`}}
+ if(c.kind==='ymca'){const drop=p.dpw*YMCA.day*3.6,mo=Math.min(YMCA.mo,drop);return{...c,gap,mo,yr:mo*10,note:mo<YMCA.mo?`Drop-in $${YMCA.day}/day × ${p.dpw} d`:`Monthly plan $${YMCA.mo}`}}
+ return{...c,gap,mo:null,yr:null,note:'Pickup is after dismissal; enter their rate below'}}
+const sumCare=()=>{const c=careFor('summit'),p=PK();return{h:(c.gap||0)/60,yr:c.yr||0,...p}};
+function rPick(){const p=PK(),f=document.activeElement;if(f!==$('pk'))$('pk').value=p.pick;$('pktime').textContent=tp(p.pick);if(f!==$('pkrate'))$('pkrate').value=p.rate;
+ for(const b of $('pkdays').querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.dataset.d===p.dpw));
+ const L=all().filter(s=>CARE[s.id]).map(s=>({s,c:careFor(s.id)})),paid=L.filter(x=>x.c.mo>0).sort((a,b)=>b.c.mo-a.c.mo),ask=L.filter(x=>x.c.mo==null);
+ $('pkout').innerHTML=`<b>${paid.length?'+'+fm2(paid[0].c.mo)+'/mo':'$0'}</b><span>${paid.length?`Most added: ${esc(paid[0].s.name)} · ${paid.length} school${paid.length>1?'s':''} need paid care`:'Every school is done by this pickup'}${ask.length?` · ${ask.length} need a rate`:''}</span>`;
+ const X=m=>(m-T0)/(T1-T0)*100,pin=`<b class="pin" style="left:${X(p.pick)}%" title="Pickup ${tp(p.pick)}"></b>`;
+ const ord=L.sort((a,b)=>(a.c.end||0)-(b.c.end||0));
+ $('pkday').innerHTML=`<div class="dticks"><span></span><div>${[480,600,720,840,960,1080].map(m=>`<span style="left:${X(m)}%">${tp(m).replace(':00','')}</span>`).join('')}</div></div>`+ord.map(({s,c})=>{let bars='';
+  if(c.kind==='incl')bars=`<i class="inc" style="left:${X(c.st)}%;width:${X(c.end)-X(c.st)}%">School + care included</i>`;
+  else{bars=`<i class="sch" style="left:${X(c.st)}%;width:${X(c.end)-X(c.st)}%">School</i>`;if(c.gap)bars+=`<i class="${c.kind==='ask'?'ask':'care'}" style="left:${X(c.end)}%;width:${X(p.pick)-X(c.end)}%">${c.gap>=45?(c.mo==null?'Rate?':fm(c.mo)+'/mo'):''}</i>`}
+  return`<div class="dayrow"><div class="nm">${esc(s.name)}<small>${esc(c.hrs)} · ${c.kind==='incl'?'care included':c.end>p.pick?`<span class="up">dismisses after ${tp(p.pick)}</span>`:c.mo==null?'<span class="up">rate needed</span>':c.mo?'+'+fm2(c.mo)+'/mo':'no care needed'}</small></div><div class="dtrk">${bars}${pin}</div></div>`}).join('')}
+const savePK=(k,v)=>{const t=st('summit');t.ext=Object.assign({},t.ext||{},{[k]:v});rCost();later('pk',()=>save('schools/summit',st('summit')),500)};
+$('pk').addEventListener('input',e=>savePK('pick',+e.target.value));
+$('pkdays').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)savePK('dpw',+b.dataset.d)});
+$('pkrate').addEventListener('input',e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,''));savePK('rate',isNaN(v)?0:Math.min(v,100))});
+function costOf(s){const d=COST[s.id]||(isPub(s)?{t:0,f:0,m:10,c:0,note:'No tuition. Add after-school care if you’ll use it.'}:{t:costNum(s.cost),f:0,m:10,c:0,note:'Enter tuition from the school.'}),o=Object.assign({},d,(st(s.id).cost)||{});
+ const sch=isPri(s)?Math.min(SCH,o.t||0):0,base=o.t==null?null:(+o.t+ +(o.f||0)),m=+o.m||10,care=+(o.c||0);
+ const cf=careFor(s.id);if(cf.kind==='hour'||cf.kind==='ymca'||(cf.kind==='incl')){const cm=(cf.yr||0)/m;return{...o,sch,base,m,care:cm,auto:true,cnote:cf.note,mo:base==null?null:(base-sch)/m+cm,yr:base==null?null:base-sch+(cf.yr||0)}}
+ return{...o,sch,base,m,care,mo:base==null?null:(base-sch)/m+care,yr:base==null?null:base-sch+care*10}}
+function rCost(){rPick();const R=all().map(s=>({s,c:costOf(s)})),G=R.filter(r=>r.c.mo!=null).sort((a,b)=>a.c.mo-b.c.mo),f=document.activeElement;
+ const yrNow=NOW.m*NOW.n,mx=Math.max(NOW.m,...G.map(r=>(r.c.base||0)/r.c.m+r.c.care))*1.08;
+ const cheap=G.filter(r=>r.c.base>0)[0],pri=G.filter(r=>isPri(r.s));
+ const k=(l,v,sub,c)=>`<div class="cc-kpi ${c||'k0'}"><span class="lbl">${l}</span><span class="val">${v}</span><span class="sub">${sub}</span></div>`;
+ $('costk').innerHTML=k('Paying now',`${fm2(NOW.m)}<small> /mo</small>`,`× ${NOW.n} = ${fm(yrNow)} a year · ${NOW.label}`,'kw')+
+  k('Stay at Salem Montessori',(()=>{const c=costOf(all().find(x=>x.id==='salemmont'));return`${fm2(c.mo)}<small> /mo</small>`})(),(()=>{const c=costOf(all().find(x=>x.id==='salemmont'));return`${fm(NOW.m-c.mo)} less per month · K tuition ${fm(c.base)}`})(),'k1')+
+  k('Lowest private',cheap?`${fm2(cheap.c.mo)}<small> /mo</small>`:'—',cheap?esc(cheap.s.name):'','k2')+
+  k('Highest private',pri.length?`${fm2(pri[pri.length-1].c.mo)}<small> /mo</small>`:'—',pri.length?`${esc(pri[pri.length-1].s.name)} · ${fm(pri[pri.length-1].c.yr)}/yr`:'','k2')+
+  k('Public option',`${fm2(0)}<small> tuition</small>`,`Saves ${fm(yrNow)} a year vs today (before care costs)`,'k1');
+ const nowL=NOW.m/mx*100;
+ $('costbars').innerHTML=G.map(({s,c})=>{const tu=(c.base-c.sch)/c.m,sc=c.sch/c.m,diff=c.mo-NOW.m;return`<div class="cb"><div class="nm">${esc(s.name)}<small>${c.base===0?(c.care?'Care only · '+fm(c.yr)+' a year':'No tuition'):`${c.m} payments · ${fm(c.yr)} a year`}</small></div>
+  <div class="t" title="Today ${fm2(NOW.m)}/mo"><i style="width:${tu/mx*100}%;background:var(--cc-accent)"></i><i style="width:${c.care/mx*100}%;background:var(--cc-warn)"></i><i style="width:${sc/mx*100}%;background:var(--cc-good);opacity:.55"></i><b class="now" style="left:${nowL}%"></b></div>
+  <div class="v">${fm2(c.mo)}<small class="${diff>0.5?'up':diff<-0.5?'dn':''}">${diff>0.5?'+':diff<-0.5?'−':''}${fm2(Math.abs(diff)).slice(0)} vs now</small></div></div>`}).join('')+
+  R.filter(r=>r.c.mo==null).map(({s,c})=>`<div class="cb"><div class="nm">${esc(s.name)}<small>${esc(c.note||'')}</small></div><div class="cap">Enter tuition in the breakdown below.</div><div class="v">—</div></div>`).join('');
+ if(f&&f.closest&&f.closest('#costtable'))return;
+ $('costtable').innerHTML=`<thead><tr><th>School</th><th>Tuition / yr</th><th>Required fees</th><th>Payments</th><th>Care / mo</th><th>Scholarship</th><th>Monthly</th><th>vs now / mo</th><th>School year</th><th>Notes</th></tr></thead><tbody>${R.map(({s,c})=>{const d=c.mo==null?null:c.mo-NOW.m;return`<tr data-id="${esc(s.id)}"><td><strong>${esc(s.name)}</strong></td>
+  <td class="num"><input data-f="t" inputmode="numeric" value="${c.t==null?'':Math.round(c.t)}" placeholder="—" aria-label="Tuition for ${esc(s.name)}"></td>
+  <td class="num"><input data-f="f" inputmode="numeric" value="${c.f?Math.round(c.f):''}" placeholder="0" aria-label="Fees for ${esc(s.name)}"></td>
+  <td class="num"><select data-f="m" aria-label="Payments for ${esc(s.name)}">${[1,2,10,11,12].map(n=>`<option${n===c.m?' selected':''}>${n}</option>`).join('')}</select></td>
+  <td class="num">${c.auto?`<a class="dir" href="#cost" data-pk>${fm2(c.care)}</a><br><span class="cap">${esc(c.cnote||'')} · pickup ${tp(PK().pick)}</span>`:`<input data-f="c" inputmode="numeric" value="${c.care?Math.round(c.care):''}" placeholder="0" aria-label="Care per month for ${esc(s.name)}">`}</td>
+  <td class="num">${c.sch?'−'+fm(c.sch):'—'}</td><td class="num"><strong>${fm2(c.mo)}</strong></td><td class="num ${d>0.5?'up':d<-0.5?'dn':''}">${d==null?'—':(d>0.5?'+':d<-0.5?'−':'')+fm2(Math.abs(d))}</td><td class="num">${fm(c.yr)}</td><td class="cap" style="white-space:normal;min-width:14em">${esc(c.note||'')}</td></tr>`}).join('')}</tbody>`;
+ for(const b of $('schseg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.dataset.v===SCH))}
+$('schseg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;SCH=+b.dataset.v;lsSet('ksd:sch',SCH);rCost()});
+
+{const T=$('costtable');const upd=e=>{const el=e.target,f=el.dataset.f;if(!f)return;const id=el.closest('tr').dataset.id,s=all().find(x=>x.id===id),t=st(id);t.cost=Object.assign({},t.cost||{});
+ const v=el.value.replace(/[^0-9.]/g,'');t.cost[f]=f==='m'?+v:(v===''?(f==='t'?null:0):+v);rCost();later('c'+id,()=>save('schools/'+id,st(id)),600)};
+ T.addEventListener('input',upd);T.addEventListener('click',e=>{if(e.target.closest('[data-pk]')){e.preventDefault();$('pickcard').scrollIntoView({behavior:'smooth',block:'start'})}});T.addEventListener('change',e=>{upd(e);const tr=e.target.closest('tr');if(tr)setTimeout(()=>{if(!T.contains(document.activeElement))rCost()},0)});T.addEventListener('focusout',()=>setTimeout(()=>{if(!T.contains(document.activeElement))rCost()},0))}
+const gsB=v=>v==null?'—':`<span class="gsb" style="background:${v>=8?'var(--cc-good)':v>=5?'var(--cc-warn)':'var(--cc-bad)'}">${v}</span>`;
+const kpi=(l,v,sub)=>`<div class="cc-kpi" style="border-top:3px solid var(--tc)"><span class="lbl">${l}</span><span class="val">${v}</span><span class="sub">${sub}</span></div>`;
+function rList(){const R=dRows(),grp=[['Public · in zone',s=>/^public/i.test(s.type)&&!/magnet|out of zone/i.test(s.type)],['Public · out of zone',s=>/out of zone/i.test(s.type)],['Magnet & charter',s=>/magnet|charter/i.test(s.type)],['Private',s=>/private/i.test(s.type)],['Added',s=>s.custom]];
+ const by=Object.fromEntries(R.map(r=>[r.s.id,r]));let o='';
+ for(const [g,f] of grp){const L=all().filter(f);if(!L.length)continue;o+=`<h3>${g.toUpperCase()}</h3>`+L.map(s=>{const r=by[s.id];return`<button class="pitem${stageOf(s.id)==='out'?' out':''}" data-s="${esc(s.id)}" aria-pressed="${s.id===cur}"><i style="background:${tdot(s)}"></i><span>${esc(s.name)}</span><small>${r&&r.d!=null?r.d.toFixed(1)+' mi':''}</small></button>`}).join('')}
+ $('plist').innerHTML=o}
+const NV={'A+':13,'A':12,'A-':11,'B+':10,'B':9,'B-':8,'C+':7,'C':6};
+function rateRow(id){const n=NCRC[id],c=NICHE[id];return`<div class="subr"><div><span class="cc-lbl">NC Report Card 2024-25</span><b>${n?`${n.g} · ${n.s}`:'—'}</b><span class="cap">${n?`Growth: ${n.eg.toLowerCase()}`:'Private schools aren’t graded'}</span></div><div><span class="cc-lbl">Niche</span><b>${c?c.g:'—'}</b><span class="cap">${c?(c.r||'Overall grade'):'Not rated'}</span></div></div><p class="cap">NC grade blends proficiency (80%) and growth (20%); growth shows whether students gained a year of learning. <a href="${SRCU}" target="_blank" rel="noopener">NC Report Cards ↗</a> · <a href="https://www.niche.com/k12/search/best-schools/m/winston-salem-metro-area/" target="_blank" rel="noopener">Niche ↗</a></p>`}
+function rProfile(){const list=all();if(!list.some(s=>s.id===cur))cur=list[0].id;const s=list.find(x=>x.id===cur),r=dRows().find(x=>x.s.id===cur),g=GS[cur],t=st(cur),stg=stageOf(cur),nx=nextFor(s),ix=list.indexOf(s);
+ const f=document.activeElement;if(f&&f.closest&&f.closest('#pmain')&&(f.tagName==='TEXTAREA'||f.tagName==='INPUT'))return;
+ const box=$('pmain');box.style.setProperty('--tc',tdot(s));
+ const P=(l,v,st)=>`<div class="mbar"><span class="cc-lbl">${l}</span><div class="t"><i style="width:${v}%"></i><b style="left:${st}%" title="State ${st}%"></b></div><span>${v}%</span></div>`;
+ box.innerHTML=`<div class="cc-card phead"><div class="cc-head"><div><h1>${esc(s.name)}</h1><div class="pmeta"><span>${esc(s.type)}</span>${s.grades?`<span>Grades ${esc(s.grades)}</span>`:''}${r&&r.g?`<span>${esc(r.g[2])}</span>`:''}<span class="stg ${stg}">${stageName(stg)}</span></div></div>
+  <div class="pact"><button data-nav="-1" aria-label="Previous school">‹</button><button data-nav="1" aria-label="Next school">›</button></div></div>
+  <div class="pact">${r&&r.g?`<a href="${esc(dirUrl(r.g[2]))}" target="_blank" rel="noopener">Directions ↗</a>`:''}${g?`<a href="${GSU+g.u}" target="_blank" rel="noopener">GreatSchools ↗</a>`:''}${r&&r.g?WORK.map(w=>`<a href="${esc(viaUrl(r.g[2],w))}" target="_blank" rel="noopener">Via ${w.short} ↗</a>`).join(''):''}${s.custom?`<button data-del="${esc(s.id)}">Remove school</button>`:''}</div></div>
+ <div class="cc-kpis">${kpi('K cost / year',esc(s.cost||'—').replace(/ \(.*\)/,''),costNum(s.cost)?'Before any scholarship':/free/i.test(s.cost)?'Public':'Ask the school')}
+  ${kpi('GreatSchools',g?`${g.r}<small> / 10</small>`:'—',g?`Test scores ${g.ts??'—'} · progress ${g.sp??'—'}`:'Private schools aren’t rated')}
+  ${kpi('NC grade · Niche',`${NCRC[cur]?NCRC[cur].g:'—'}<small> · ${NICHE[cur]?NICHE[cur].g:'—'}</small>`,NCRC[cur]?`Score ${NCRC[cur].s} · growth ${NCRC[cur].eg.toLowerCase()}`:'Not in NC Report Card')}
+  ${kpi('From home',r&&r.d!=null?`${r.d.toFixed(1)}<small> mi</small>`:'—',r&&r.d!=null?(t.drive?`${esc(t.drive)} min (your time)`:`~${r.est} min est. drive`):'No address')}
+  ${kpi('Detour to work',r&&r.w?`+${Math.max(0,r.w[0].det).toFixed(1)}<small> / +${Math.max(0,r.w[1].det).toFixed(1)} mi</small>`:'—','Reynolda / Stratford')}
+  ${kpi('Next deadline',nx?`${daysTo(nx)}<small> days</small>`:'—',nx?esc(nx.t):'None listed')}</div>
+ <div class="cc-grid2">
+  <div style="display:flex;flex-direction:column;gap:14px">
+   <div class="cc-card"><h2>About</h2><dl class="kv"><dt>Type</dt><dd>${esc(s.type)}</dd>${s.grades?`<dt>Grades</dt><dd>${esc(s.grades)}</dd>`:''}<dt>K cost</dt><dd>${esc(s.cost||'—')}</dd><dt>Key dates</dt><dd>${esc(s.dates||'—')}</dd>${s.notes?`<dt>Notes</dt><dd>${esc(s.notes)}</dd>`:''}</dl></div>
+   <div class="cc-card"><h2>Ratings</h2>${rateRow(cur)}<h3 class="cc-lbl" style="margin:12px 0 6px">GreatSchools</h3>${g?`<div class="subr"><div><span class="cc-lbl">Overall</span>${gsB(g.r)}</div><div><span class="cc-lbl">Test scores</span>${gsB(g.ts)}</div><div><span class="cc-lbl">Student progress</span>${gsB(g.sp)}</div><div><span class="cc-lbl">Students / teacher</span><b>${g.str??'—'}</b></div><div><span class="cc-lbl">Enrollment</span><b>${g.n}</b></div><div><span class="cc-lbl">Reviews</span><b>${g.rev} ★</b></div></div>
+     ${g.rd!=null?P('Reading',g.rd,56)+(g.ma!=null?P('Math',g.ma,60):'')+'<p class="cap">Black tick = state average. Pulled Nov 28, 2026.</p>':'<p class="cap">Proficiency figures are only shown as a chart on GreatSchools.</p>'}`:`<p class="cap">${isPri(s)?'GreatSchools doesn’t rate private schools. Ask about class size, teacher credentials and how they assess kindergarten readiness on your tour.':'No GreatSchools data loaded for this school.'}</p>`}</div>
+   <div class="cc-card"><h2>Deadlines</h2><ul class="dl">${dlHtml(dlFor(s))||'<li class="cap">None listed. Check the school’s admissions page.</li>'}</ul></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+   <div class="cc-card"><div class="cc-head"><div><h2>Location</h2><p class="cap">${r&&r.d!=null?`${r.d.toFixed(1)} mi from home · ${r.w[0].x.toFixed(1)} mi to Reynolda · ${r.w[1].x.toFixed(1)} mi to Stratford`:'Add an address to see it on the map.'}</p></div><a class="dir" href="#distance">Full map</a></div><div class="mini" id="mini"><svg></svg></div></div>
+   <div class="cc-card"><h2>Our tracker</h2>
+    <div class="cc-seg stagebar" role="group" aria-label="Stage">${STAGES.map(([k,n])=>`<button data-stage="${k}" aria-pressed="${k===stg}">${n}</button>`).join('')}</div>
+    <div class="checks"><label><input type="checkbox" data-c="aid" ${t.aid?'checked':''}>Aid / scholarship applied</label><label>Our drive time <input class="drv" type="text" inputmode="numeric" maxlength="3" data-pdrive value="${esc(t.drive||'')}" placeholder="—" aria-label="Drive time in minutes"> min</label></div>
+    <textarea data-pnote aria-label="Notes" placeholder="Tour impressions, questions to ask, who you met…">${esc(t.notes||'')}</textarea></div>
+  </div>
+ </div>`;
+ requestAnimationFrame(drawMini)}
+const miniRO=new ResizeObserver(()=>drawMini());let miniEl=null;
+function drawMini(){const box=$('mini');if(!box)return;if(miniEl!==box){miniEl=box;miniRO.observe(box)}const svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+ const g=GEO[cur],c=Math.cos(HOME.lat*Math.PI/180),P=(la,lo)=>[(lo-HOME.lon)*c,(la-HOME.lat)];
+ const pts=[[0,0],...WORK.map(w=>P(w.lat,w.lon))];if(g)pts.push(P(g[0],g[1]));
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),pad=34,k=Math.min((W-2*pad)/(Math.max(...xs)-Math.min(...xs)||.01),(H-2*pad)/(Math.max(...ys)-Math.min(...ys)||.01)),cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
+ const X=p=>W/2+(p[0]-cx)*k,Y=p=>H/2-(p[1]-cy)*k;let o='';
+ for(const cl of [3,2,1,0])for(const rd of ROADS){if(rd.c!==cl)continue;o+=`<path class="road r${cl}" d="M${rd.p.map(q=>{const pq=P(q[1],q[0]);return X(pq).toFixed(1)+','+Y(pq).toFixed(1)}).join('L')}"/>`}
+ const hx=X([0,0]),hy=Y([0,0]);
+ if(g){const p=P(g[0],g[1]);o+=`<line class="ray" x1="${hx}" y1="${hy}" x2="${X(p)}" y2="${Y(p)}" style="stroke:var(--cc-ink-2);stroke-width:1.5;stroke-dasharray:4 3"/>`}
+ o+=WORK.map(w=>{const p=P(w.lat,w.lon);return`<g transform="translate(${X(p)},${Y(p)})"><rect x="-9" y="-9" width="18" height="18" rx="3" fill="var(--p2)" stroke="var(--cc-ring)" stroke-width="1.5"/><text text-anchor="middle" dy=".35em" style="fill:#fff;font:700 11px var(--cc-f)">${w.k}</text></g>`}).join('');
+ o+=`<g transform="translate(${hx},${hy})"><path d="M-10,2 L0,-9 L10,2 L7,2 L7,10 L-7,10 L-7,2Z" fill="var(--cc-ink)" stroke="var(--cc-panel)" stroke-width="1.5"/></g><text class="rlbl" x="${hx+13}" y="${hy+4}" style="font-weight:700;fill:var(--cc-ink)">HOME</text>`;
+ if(g){const s=all().find(x=>x.id===cur),p=P(g[0],g[1]),x=X(p),y=Y(p);o+=`<g transform="translate(${x},${y})"><circle r="11" fill="${tdot(s)}" stroke="var(--cc-ring)" stroke-width="2"/></g><text class="rlbl" x="${x+15}" y="${y+4}" style="font-weight:700;fill:var(--cc-ink)">${esc(s.name.toUpperCase())}</text>`}
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o}
+let BS={k:'rt',d:-1};
+const NS={'A+':100,'A':95,'A-':90,'B+':85,'B':80,'B-':75,'C+':70,'C':65,'C-':60,'D+':55,'D':50};
+const GRW={'Exceeded':100,'Met':70,'Not met':35};
+const RF=[['ac','Academics','var(--cc-accent)'],['gr','Growth','#2f9e8f'],['co','Cost','#d9822b'],['cm','Commute','#7a6fd6']];
+const RW0={ac:35,gr:25,co:15,cm:25};
+const rwOk=v=>v&&typeof v==='object'&&RF.every(([k])=>typeof v[k]==='number'&&v[k]>=0&&v[k]<=50);
+let RW=(()=>{try{const v=JSON.parse(localStorage.getItem('ksd:settings/rating'));if(rwOk(v))return{ac:v.ac,gr:v.gr,co:v.co,cm:v.cm}}catch(e){}return{...RW0}})();
+const cl=v=>Math.max(0,Math.min(100,v));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const grRaw=id=>{const g=GS[id],n=NCRC[id];return[n?GRW[n.eg]:null,g&&g.sp!=null?g.sp*10:null].filter(v=>v!=null)};
+const GRMED=(()=>{const v=all().map(s=>avg(grRaw(s.id))).filter(x=>x!=null).sort((a,b)=>a-b);return v.length?(v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2):null});
+function rateOf(s,r){const g=GS[s.id],n=NCRC[s.id],c=NICHE[s.id],av=avg;
+ const ac=[g&&g.r!=null?g.r*10:null,n?n.s:null,c&&NS[c.g]!=null?NS[c.g]:null].filter(v=>v!=null),gr=grRaw(s.id);
+ let mo=null;try{const o=costOf(s);mo=o&&o.mo!=null&&!isNaN(o.mo)?o.mo:null}catch(e){}
+ const det=r&&r.w?(Math.max(0,r.w[0].det)+Math.max(0,r.w[1].det))/2:null;
+ const grFill=!gr.length&&ac.length>0,p={ac:av(ac),gr:gr.length?av(gr):grFill?GRMED():null,co:mo==null?null:cl(100-mo/30),cm:det==null?null:cl(100-det*12)};
+ let tw=0,sum=0;for(const[k]of RF)if(p[k]!=null&&RW[k]>0){tw+=RW[k];sum+=RW[k]*p[k]}
+ return{grFill,ac1:ac.length===1,p,tw,score:tw&&p.ac!=null?Math.round(sum/tw):null,miss:RF.filter(([k])=>p[k]==null&&RW[k]>0).map(x=>x[1]),mo,det}}
+function rRate(){const R=Object.fromEntries(dRows().map(r=>[r.s.id,r])),f=document.activeElement;
+ if(!(f&&f.dataset&&f.dataset.rw))$('rwts').innerHTML=RF.map(([k,n,col])=>`<div class="rw"><label for="rw_${k}"><span style="color:${col}">■</span> ${n}</label><input type="range" id="rw_${k}" min="0" max="50" step="5" value="${RW[k]}" data-rw="${k}"><b>${RW[k]}</b></div>`).join('');
+ const L=all().map(s=>({s,x:rateOf(s,R[s.id])})).sort((a,b)=>(b.x.score??-1)-(a.x.score??-1));
+ $('rlist').innerHTML=L.map(({s,x},i)=>{const out=stageOf(s.id)==='out';
+  return`<li data-open="${esc(s.id)}"${out?' style="opacity:.5"':''}><span class="rk">${i+1}</span><div><span class="nm">${esc(s.name)}</span> <span class="cap">${esc(s.type)}</span>
+  <div class="bar">${x.tw?RF.filter(([k])=>x.p[k]!=null&&RW[k]>0).map(([k,,col])=>`<i style="background:${col};width:${RW[k]*x.p[k]/x.tw}%"></i>`).join(''):''}</div>
+  <div class="chips">${RF.map(([k,n,col])=>`<span><i style="background:${col}"></i>${n} ${x.p[k]==null?'—':Math.round(x.p[k])}</span>`).join('')}${x.mo!=null?`<span>${fm(x.mo)}/mo</span>`:''}${x.p.ac==null?`<span class="warn">Not rated: no published academic ratings</span>`:x.miss.length?`<span class="warn">No data: ${x.miss.join(', ').toLowerCase()}</span>`:''}${x.grFill?`<span class="warn">Growth assumed typical (${Math.round(x.p.gr)})</span>`:''}${x.ac1?`<span class="warn">Academics from one source</span>`:''}</div></div><span class="sc">${x.score??'—'}</span></li>`}).join('')}
+function rBoard(){const R=dRows(),cols=[['name','School'],['rt','Our rating'],['stage','Stage'],['cost','K cost / yr'],['gs','GreatSchools'],['nc','NC grade'],['ni','Niche'],['rd','Reading / math'],['d','Miles'],['w0','Detour → Reynolda'],['w1','Detour → Stratford'],['nx','Next deadline']];
+ const rows=R.map(r=>{const g=GS[r.s.id]||{},nx=nextFor(r.s);return{r,rt:rateOf(r.s,r).score,name:r.s.name,stage:STAGES.findIndex(x=>x[0]===stageOf(r.s.id)),cost:costNum(r.s.cost),gs:g.r??null,nc:NCRC[r.s.id]?NCRC[r.s.id].s:null,ni:NICHE[r.s.id]?NV[NICHE[r.s.id].g]:null,rd:g.rd??null,ma:g.ma??null,d:r.d,drv:r.drive?+r.drive:r.est,w0:r.w?r.w[0].det:null,w1:r.w?r.w[1].det:null,nx:nx?daysTo(nx):null,nxo:nx}});
+ rows.sort((a,b)=>{const x=a[BS.k],y=b[BS.k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return BS.d*(typeof x==='string'?x.localeCompare(y):x-y)});
+ const f1=v=>v==null?'—':v.toFixed(1);
+ $('btable').innerHTML=`<thead><tr>${cols.map(([k,n])=>`<th data-k="${k}"${BS.k===k?` aria-sort="${BS.d>0?'ascending':'descending'}"`:''} class="${['rt','cost','gs','nc','ni','rd','ma','d','w0','w1','nx'].includes(k)?'num':''}">${n}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>{const s=o.r.s,sg=stageOf(s.id);return`<tr data-open="${esc(s.id)}"${sg==='out'?' style="opacity:.55"':''}><td><span class="num-badge" style="background:${tdot(s)};width:12px;height:12px"></span><strong>${esc(s.name)}</strong><br><span class="cap">${esc(s.type)}</span></td><td class="num"><b style="font:700 18px var(--cc-f)">${o.rt??'—'}</b></td><td><span class="stg ${sg}">${stageName(sg)}</span></td><td class="num">${o.cost==null?esc(s.cost||'—'):o.cost===0?'Free':'$'+o.cost.toLocaleString()}</td><td class="num">${gsB(o.gs)}</td><td class="num">${NCRC[s.id]?`${NCRC[s.id].g} · ${NCRC[s.id].s}<br><span class="cap">${NCRC[s.id].eg}</span>`:'—'}</td><td class="num">${NICHE[s.id]?NICHE[s.id].g:'—'}</td><td class="num">${o.rd==null&&o.ma==null?'—':`${o.rd==null?'—':o.rd+'%'} / ${o.ma==null?'—':o.ma+'%'}`}</td><td class="num">${f1(o.d)}</td><td class="num">${o.w0==null?'—':'+'+Math.max(0,o.w0).toFixed(1)}</td><td class="num">${o.w1==null?'—':'+'+Math.max(0,o.w1).toFixed(1)}</td><td class="num">${o.nxo?`${o.nx} days<br><span class="cap">${esc(o.nxo.t.length>34?o.nxo.t.slice(0,32)+'…':o.nxo.t)}</span>`:'—'}</td></tr>`}).join('')}</tbody>`}
+function rPipe(){const R=Object.fromEntries(dRows().map(r=>[r.s.id,r])),RT={};
+ $('pipe').innerHTML=STAGES.map(([k,n],i)=>{const L=all().filter(s=>stageOf(s.id)===k).map(s=>[s,rateOf(s,R[s.id]).score]).sort((a,b)=>(b[1]??-1)-(a[1]??-1)).map(x=>(RT[x[0].id]=x[1],x[0]));return`<div class="col" data-col="${k}"><h2>${n}<span class="cap">${L.length}</span></h2>${L.map(s=>{const r=R[s.id],g=GS[s.id],nx=nextFor(s);return`<div class="pc" draggable="true" data-card="${esc(s.id)}" style="--tc:${tdot(s)}"><b data-open="${esc(s.id)}" style="cursor:pointer">${esc(s.name)}</b><span class="cap">${esc(s.type)}</span><span class="cap">${esc((s.cost||'—').replace(/ \(.*\)/,''))}${RT[s.id]!=null?' · Rating '+RT[s.id]:''}${r&&r.d!=null?' · '+r.d.toFixed(1)+' mi':''}</span>${nx?`<span class="cap">Next: ${esc(nx.t)} · ${daysTo(nx)} days</span>`:''}<div class="mv"><button data-mv="-1" ${i===0?'disabled':''} aria-label="Move back">‹</button><button data-mv="1" ${i===STAGES.length-1?'disabled':''} aria-label="Move forward">›</button></div></div>`}).join('')||'<p class="cap">Drop a school here.</p>'}</div>`}).join('')}
+const openProfile=id=>{cur=id;lsSet('ksd:cur',id);if(location.hash!=='#schools')location.hash='schools';render();window.scrollTo(0,0)};
+function render(){rList();rProfile();rRate();rBoard();rCost();rPipe();rDist();rDead()}
+// events
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;cur=b.dataset.s;lsSet('ksd:cur',cur);rList();rProfile()});
+$('pmain').addEventListener('click',e=>{const n=e.target.closest('[data-nav]');if(n){const L=all(),i=L.findIndex(s=>s.id===cur);cur=L[(i+ +n.dataset.nav+L.length)%L.length].id;lsSet('ksd:cur',cur);rList();rProfile();return}
+ const sg=e.target.closest('[data-stage]');if(sg){setStage(cur,sg.dataset.stage);return}
+ const dl=e.target.closest('[data-del]');if(dl){const id=dl.dataset.del;S.custom=S.custom.filter(c=>c.id!==id);delDoc('custom/'+id);cur='southwest';render()}});
+$('pmain').addEventListener('change',e=>{if(e.target.dataset.c==='aid'){st(cur).aid=e.target.checked;save('schools/'+cur,st(cur))}});
+$('pmain').addEventListener('input',e=>{const id=cur;if(e.target.hasAttribute('data-pnote')){st(id).notes=e.target.value;setSync('Saving…');later('n'+id,()=>{save('schools/'+id,st(id));setSync(mode==='shared'?'Saved · shared':'Saved on this device')},700)}
+ else if(e.target.hasAttribute('data-pdrive')){const v=e.target.value.replace(/[^0-9]/g,'').slice(0,3);if(v!==e.target.value)e.target.value=v;st(id).drive=v;setSync('Saving…');later('d'+id,()=>{save('schools/'+id,st(id));setSync(mode==='shared'?'Saved · shared':'Saved on this device');rBoard();rDist()},700)}});
+$('rwts').addEventListener('input',e=>{const k=e.target.dataset.rw;if(!k)return;RW[k]=+e.target.value;e.target.nextElementSibling.textContent=RW[k];rRate();rBoard();rPipe();setSync('Saving…');later('rw',()=>{save('settings/rating',RW);setSync(mode==='shared'?'Saved · shared':'Saved on this device')},400)});
+$('rwreset').addEventListener('click',()=>{RW={...RW0};$('rwts').innerHTML='';rRate();rBoard();rPipe();save('settings/rating',RW)});
+$('rlist').addEventListener('click',e=>{const li=e.target.closest('li[data-open]');if(li)openProfile(li.dataset.open)});
+$('btable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k;BS=BS.k===k?{k,d:-BS.d}:{k,d:['rt','gs','nc','ni','rd','ma'].includes(k)?-1:1};rBoard();return}const tr=e.target.closest('tr[data-open]');if(tr)openProfile(tr.dataset.open)});
+{const pipe=$('pipe');let drag=null;
+ pipe.addEventListener('click',e=>{const m=e.target.closest('[data-mv]');if(m){const id=m.closest('[data-card]').dataset.card,i=STAGES.findIndex(x=>x[0]===stageOf(id)),j=Math.max(0,Math.min(STAGES.length-1,i+ +m.dataset.mv));setStage(id,STAGES[j][0]);return}const o=e.target.closest('[data-open]');if(o)openProfile(o.dataset.open)});
+ pipe.addEventListener('dragstart',e=>{const c=e.target.closest('[data-card]');if(!c)return;drag=c.dataset.card;try{e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move'}catch(x){}});
+ pipe.addEventListener('dragover',e=>{const col=e.target.closest('[data-col]');if(!col||!drag)return;e.preventDefault();for(const c of pipe.querySelectorAll('.col'))c.classList.toggle('over',c===col)});
+ pipe.addEventListener('dragleave',e=>{if(!pipe.contains(e.relatedTarget))for(const c of pipe.querySelectorAll('.col'))c.classList.remove('over')});
+ pipe.addEventListener('drop',e=>{const col=e.target.closest('[data-col]');if(!col||!drag)return;e.preventDefault();const id=drag;drag=null;setStage(id,col.dataset.col)});
+ pipe.addEventListener('dragend',()=>{drag=null;for(const c of pipe.querySelectorAll('.col'))c.classList.remove('over')})}
+$('addf').addEventListener('submit',e=>{e.preventDefault();const name=$('an').value.trim();if(!name)return;const c={id:'c'+Date.now(),name:name.slice(0,80),type:$('at').value.trim().slice(0,60),cost:$('ac').value.trim().slice(0,40),dates:$('ad').value.trim().slice(0,160)};
+ S.custom.push(c);save('custom/'+c.id,c);e.target.reset();openProfile(c.id)});
+// storage
+function goLocal(msg){db=null;mode='local';
+ for(const s of SCHOOLS){try{const v=JSON.parse(lsGet('ksd:schools/'+s.id)||'null');if(v)S.status[s.id]=v}catch(e){}}
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ksd:custom/')){const v=JSON.parse(localStorage.getItem(k));if(v)S.custom.push(v)}else if(k.startsWith('ksd:schools/c')){S.status[k.slice(12)]=JSON.parse(localStorage.getItem(k))}}}catch(e){}
+ setSync(msg);render()}
+const TABS=['schools','board','rating','cost','pipeline','distance','timeline','method'];
+function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'schools';
+ for(const id of TABS)$(id).hidden=id!==t;
+ for(const a of $('tabs').querySelectorAll('a')){const on=a.dataset.t===t;a.setAttribute('aria-pressed',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(TABS.includes(h))window.scrollTo(0,0);setTimeout(()=>{drawMap();drawMini()},0)}
+addEventListener('hashchange',route);
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.indexOf(location.hash.slice(1)||'schools'),n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];location.hash=n;$('tabs').querySelector(`[data-t="${n}"]`).focus()});
+{const H=s=>{let h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+ const KEY='1kdssl9eyb5',open=()=>{$('gate').hidden=true;$('ccRoot').hidden=false;setTimeout(()=>{drawMap();drawMini()},0)};
+ if(lsGet('ksd:unlock')===KEY)open();else setTimeout(()=>{try{$('gpw').focus()}catch(e){}},0);
+ $('logout').addEventListener('click',()=>{try{localStorage.removeItem('ksd:unlock')}catch(e){}$('ccRoot').hidden=true;$('gate').hidden=false;$('gpw').value='';$('gmsg').textContent='';window.scrollTo(0,0);setTimeout(()=>{try{$('gpw').focus()}catch(e){}},0)});
+ $('gatef').addEventListener('submit',e=>{e.preventDefault();if(H($('gpw').value.trim())===KEY){lsSet('ksd:unlock',KEY);open()}else{$('gmsg').textContent='That password didn\u2019t match. Try again.';$('gpw').select()}})}
+route();
+{const box=$('ccTheme'),root=$('ccRoot');const apply=v=>{for(const el of [root,$('gate')]){el.classList.remove('t-auto','t-light','t-dark');el.classList.add('t-'+v)}for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.t===v));lsSet('ksd:theme',v)};
+ const sv=lsGet('ksd:theme');apply(['auto','light','dark'].includes(sv)?sv:'light');box.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)apply(b.dataset.t)})}
+render();
+(async()=>{const t=setTimeout(()=>{if(mode==='loading')goLocal('Couldn’t reach shared saving. Changes stay on this device.')},10000);
+ try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
+ if(mode!=='loading')return;
+ if(!db){clearTimeout(t);goLocal('Shared saving is off in this view. Changes stay on this device.');return}
+ const ok=()=>{if(mode==='loading'){clearTimeout(t);mode='shared';setSync('Saved · shared with each other')}};
+ const fail=()=>{if(mode!=='local')goLocal('Shared saving stopped. Changes now stay on this device.')};
+ try{
+  db.collection('schools').onSnapshot(s=>{ok();for(const d of docsOf(s)){const k='schools/'+d.id;if(!busy[k]&&!(k in pend)&&d.v&&typeof d.v==='object')S.status[d.id]=d.v}render()},fail);
+  db.collection('settings').onSnapshot(s=>{ok();for(const d of docsOf(s)){const k='settings/'+d.id;if(d.id==='rating'&&!busy[k]&&!(k in pend)&&rwOk(d.v)){const f=document.activeElement;if(f&&f.dataset&&f.dataset.rw)continue;RW={ac:d.v.ac,gr:d.v.gr,co:d.v.co,cm:d.v.cm};$('rwts').innerHTML=''}}render()},fail);
+  db.collection('custom').onSnapshot(s=>{ok();S.custom=docsOf(s).map(d=>d.v).filter(v=>v&&typeof v==='object'&&v.id).map(v=>({id:String(v.id),name:String(v.name||''),type:String(v.type||''),cost:String(v.cost||''),dates:String(v.dates||'')}));render()},fail);
+ }catch(e){fail()}
+})();
+}
+</script>
+</body>
+</html>
